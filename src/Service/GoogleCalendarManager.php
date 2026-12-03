@@ -241,8 +241,8 @@ class GoogleCalendarManager {
                 $end = $event->getEnd()->getDate();
             }
 
-            $blockStart = true;
-            $blockEnd = true;
+            $blockStart = false;
+            $blockEnd = false;
             foreach ($dbReservations as $i) {
                 if ($i->getGCEventId() === $event->getId()) {
                     $blockStart = $i->getBlockStartDay();
