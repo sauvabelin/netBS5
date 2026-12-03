@@ -18,7 +18,6 @@ use App\Form\SendInvoiceReservationType;
 use App\Model\AcceptReservation;
 use App\Model\ModifyReservation;
 use App\Model\ReservationMessage;
-use App\Model\SearchAPMBSReservation;
 use App\Model\SendInvoiceReservation;
 use App\Service\APMBSFactureExporter;
 use App\Service\GoogleCalendarManager;
@@ -213,9 +212,13 @@ class APMBSController extends AbstractController
 
     #[Route('/reservations', name: 'sauvabelin.apmbs.reservations')]
     public function reservationsAction(SearcherManager $searcher) {
-        $item = new SearchAPMBSReservation();
-        $item->status = APMBSReservation::PENDING;
-        $instance = $searcher->bind(APMBSReservation::class, $item);
+        $instance = $searcher->bind(APMBSReservation::class);
+
+        // Nothing submitted yet: run the search anyway so the default list shows on page view
+        if (!$instance->getForm()->isSubmitted()) {
+            $instance->getSearcher()->setForm($instance->getForm());
+        }
+
         return $searcher->render($instance);
     }
 
