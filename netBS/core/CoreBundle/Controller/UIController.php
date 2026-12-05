@@ -24,7 +24,7 @@ class UIController extends AbstractController
     #[Route('/ui/global-search', name: 'netbs.core.ui.global_search')]
     public function globalSearchAction(Request $request, MembreProvider $membreProvider, GroupeProvider $groupeProvider, FamilleProvider $familleProvider, RouterInterface $router)
     {
-        $term           = $request->get('query');
+        $term           = $request->query->get('query');
         $membres        = $membreProvider->search($term, 20);
         $groupes        = $groupeProvider->search($term, 20);
         $familles       = $familleProvider->search($term, 20);

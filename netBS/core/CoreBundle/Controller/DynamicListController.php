@@ -38,7 +38,7 @@ class DynamicListController extends AbstractController
     #[Route('/remove-items/{id}', name: 'netbs.core.dynamics_list.remove_items', methods: ['POST'])]
     public function removeElementFromListAction(Request $request, DynamicList $list, EntityManagerInterface $em) {
 
-        $ids    = json_decode($request->get('data'), true)['removed_ids'];
+        $ids    = json_decode($request->request->get('data'), true)['removed_ids'];
         $ids    = array_map(function($id) {return intval($id);}, $ids);
 
         if(!$this->isGranted(CRUD::UPDATE, $list))
@@ -64,7 +64,7 @@ class DynamicListController extends AbstractController
      */
     #[Route('/remove-share/{id}', name: 'netbs.core.dynamics_list.remove_share', methods: ['POST'])]
     public function removeShareFromListAction(Request $request, DynamicList $list, EntityManagerInterface $em) {
-        $id = $request->get('userid');
+        $id = $request->query->get('userid');
         if (!$id) {
             throw $this->createAccessDeniedException('No identifier provided');
         }
@@ -163,9 +163,9 @@ class DynamicListController extends AbstractController
     #[Route('/items/direct-add', name: 'netbs.core.dynamics_list.items_add')]
     public function addItemsToList(Request $request, DynamicListManager $dynamics, EntityManagerInterface $em) {
 
-        $listId     = $request->get('listId');
+        $listId     = $request->request->get('listId');
         $listItems  = $request->request->all('selectedIds');
-        $itemsClass = base64_decode($request->get('itemsClass'));
+        $itemsClass = base64_decode($request->request->get('itemsClass'));
 
         return $this->successResponse($this->performListAddage($listId, $listItems, $itemsClass, $em, $dynamics));
     }

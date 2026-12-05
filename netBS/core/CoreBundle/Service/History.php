@@ -45,7 +45,7 @@ class History
     public function update() {
 
         $request = $this->requestStack->getCurrentRequest();
-        $route   = $request->get('_route');
+        $route   = $request->attributes->get('_route');
 
         if ($this->updated || $this->shouldSkipForNavigationHistory($request, $route)) {
             return;

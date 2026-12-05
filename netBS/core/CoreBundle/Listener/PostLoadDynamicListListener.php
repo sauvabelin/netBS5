@@ -2,15 +2,15 @@
 
 namespace NetBS\CoreBundle\Listener;
 
-use Doctrine\ORM\Event\LifecycleEventArgs;
+use Doctrine\ORM\Event\PostLoadEventArgs;
 use NetBS\CoreBundle\Entity\DynamicList;
 
 class PostLoadDynamicListListener
 {
-    public function postLoad(LifecycleEventArgs $args) {
+    public function postLoad(PostLoadEventArgs $args): void {
 
-        $dynamicList    = $args->getEntity();
-        $em             = $args->getEntityManager();
+        $dynamicList    = $args->getObject();
+        $em             = $args->getObjectManager();
 
         if(!$dynamicList instanceof DynamicList)
             return;

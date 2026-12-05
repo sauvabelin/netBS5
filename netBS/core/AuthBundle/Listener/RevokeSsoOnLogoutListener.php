@@ -36,7 +36,8 @@ final class RevokeSsoOnLogoutListener
         // local session: the user's other SSO sessions stay, and the one
         // carrying this login challenge must survive until it is accepted.
         $request = $event->getRequest();
-        if ($request->get('logout_challenge') || $request->get('login_challenge')) {
+        if ($request->query->get('logout_challenge') || $request->request->get('logout_challenge')
+            || $request->query->get('login_challenge') || $request->request->get('login_challenge')) {
             return;
         }
 

@@ -49,8 +49,8 @@ class GroupeController extends AbstractController
      */
     #[Route('/groupe/statistics/effectifs/{id}', name: 'netbs.fichier.groupe.statistics_effectifs')]
     public function getGroupeEffectifsStats(Request $request, $id, EntityManagerInterface $em) {
-        $beginStr = $request->get('begin');
-        $endStr = $request->get('end');
+        $beginStr = $request->query->get('begin');
+        $endStr = $request->query->get('end');
 
         if (!$beginStr || !$endStr) {
             return new JsonResponse(['error' => 'Les paramètres "begin" et "end" sont requis.'], 400);
@@ -63,7 +63,7 @@ class GroupeController extends AbstractController
             return new JsonResponse(['error' => 'Format de date invalide.'], 400);
         }
 
-        $steps = $request->get('steps') ?: 50;
+        $steps = $request->query->get('steps') ?: 50;
         $diff = $end->getTimestamp() - $begin->getTimestamp();
         $groupClass = $this->config->getGroupeClass();
 

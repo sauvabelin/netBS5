@@ -37,7 +37,7 @@ class ExportBlob
      */
     public function __construct(Request $request)
     {
-        $data                   = json_decode($request->get('data'), true);
+        $data                   = json_decode($request->request->get('data'), true);
         $this->key              = 'exporter_blob_' . uniqid() . time();
         $this->configId         = isset($data['configId']) ? $data['configId'] : null;
         $this->exporterAlias    = $data['exporterAlias'];

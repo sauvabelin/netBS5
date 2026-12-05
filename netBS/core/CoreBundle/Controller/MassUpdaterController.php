@@ -44,16 +44,16 @@ class MassUpdaterController extends AbstractController
         $class      = null;
         $ids        = null;
 
-        if($request->get('form') === null) {
+        if(!$request->request->has('form')) {
 
-            $data   = json_decode($request->get(self::FORM_DATA), true);
+            $data   = json_decode($request->request->get(self::FORM_DATA), true);
             $class  = $data[self::CLASS_KEY];
             $ids    = $data[self::IDS_KEY];
         }
 
         else {
 
-            $data   = $request->get('form');
+            $data   = $request->request->all('form');
             $class  = $data[self::CLASS_KEY];
             $ids    = isset($data['ids']) ? json_decode($data['ids']) : [];
         }

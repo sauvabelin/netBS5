@@ -8,7 +8,7 @@ use App\Entity\BSMembre;
 use App\Listener\DoctrineMembreAdabsIdListener;
 use App\Settings\BsReferences;
 use Doctrine\ORM\EntityManager;
-use Doctrine\ORM\Event\LifecycleEventArgs;
+use Doctrine\ORM\Event\PostLoadEventArgs;
 use NetBS\CoreBundle\Service\ParameterManager;
 use PHPUnit\Framework\TestCase;
 
@@ -49,7 +49,7 @@ final class BsReferencesTest extends TestCase
         $membre->expects($this->once())->method('_setAdabsId')->with(3);
 
         (new DoctrineMembreAdabsIdListener($this->refs('3')))
-            ->postLoad(new LifecycleEventArgs($membre, $this->createMock(EntityManager::class)));
+            ->postLoad(new PostLoadEventArgs($membre, $this->createMock(EntityManager::class)));
     }
 
     public function test_adabs_listener_passes_null_when_unset(): void
@@ -58,7 +58,7 @@ final class BsReferencesTest extends TestCase
         $membre->expects($this->once())->method('_setAdabsId')->with(null);
 
         (new DoctrineMembreAdabsIdListener($this->refs(null)))
-            ->postLoad(new LifecycleEventArgs($membre, $this->createMock(EntityManager::class)));
+            ->postLoad(new PostLoadEventArgs($membre, $this->createMock(EntityManager::class)));
     }
 
     private function refs(?string $raw): BsReferences
