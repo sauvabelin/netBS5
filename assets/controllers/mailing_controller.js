@@ -82,6 +82,7 @@ export default class extends Controller {
         fetch(url)
             .then((response) => response.json())
             .then((data) => {
+                if (data.error) throw new Error(data.error);
                 const badge = el.querySelector('.badge');
                 const badgeClass = data.count > 0 ? 'text-bg-info' : 'text-bg-warning';
                 badge.classList.remove('text-bg-secondary');
@@ -91,12 +92,12 @@ export default class extends Controller {
                 const emailList = data.emails.length > 0 ? data.emails.join('\n') : 'Aucune adresse';
                 this._setTooltip(el, emailList);
             })
-            .catch(() => {
+            .catch((error) => {
                 const badge = el.querySelector('.badge');
                 badge.classList.remove('text-bg-secondary');
                 badge.classList.add('text-bg-danger');
                 badge.textContent = 'Erreur';
-                this._setTooltip(el, 'Erreur de chargement');
+                this._setTooltip(el, error?.message || 'Erreur de chargement');
             });
     }
 
