@@ -1,0 +1,16 @@
+{% extends '@NetBSCore/layout/modal.layout.twig' %}
+
+{% block size %}wide{% endblock %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+    <p class="text-muted small">
+        Les membres qui remplissent ces conditions et ont un compte actif avec une adresse email
+        reçoivent les messages de la liste. La sélection suit le fichier automatiquement.
+    </p>
+    {{ form_start(form) }}
+    {{ form_errors(form) }}
+    {{ form_row(form.targetRuleJson) }}
+    {{ form_end(form) }}
+{% endblock %}

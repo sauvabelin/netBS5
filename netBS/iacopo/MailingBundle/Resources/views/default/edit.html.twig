@@ -44,7 +44,7 @@
 
                 <div class="card">
                     <div class="card-header">
-                        <h5 class="card-title mb-0">Destinataires ({{ recipientCount }} adresse(s) - {{ mailingList.targets|length }} cible(s))</h5>
+                        <h5 class="card-title mb-0">Destinataires ({{ recipientCount ?? '?' }} adresse(s) - {{ mailingList.targets|length }} cible(s))</h5>
                     </div>
                     <div class="card-body p-0">
                         {% if mailingList.targets|length > 0 %}
@@ -155,6 +155,12 @@
                             <i class="fas fa-plus"></i> Ajouter
                         </button>
                         {{ form_end(targetForm) }}
+                        <button type="button" class="btn btn-outline-primary w-100 mt-2"
+                                data-controller="modal"
+                                data-modal-url-value="{{ path('iacopo.mailing.target.rule.add', {id: mailingList.id}) }}"
+                                data-action="click->modal#open">
+                            <i class="fas fa-filter"></i> Ajouter des membres par règle
+                        </button>
                     </div>
                 </div>
             </div>

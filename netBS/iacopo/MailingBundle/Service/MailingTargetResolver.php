@@ -6,6 +6,10 @@ use App\Entity\BSUser;
 use Doctrine\ORM\EntityManagerInterface;
 use Iacopo\MailingBundle\Entity\MailingList;
 use Iacopo\MailingBundle\Entity\MailingTarget;
+use NetBS\CoreBundle\Rule\InvalidRuleException;
+use NetBS\CoreBundle\Rule\RuleEvaluationException;
+use NetBS\CoreBundle\Rule\RuleEvaluator;
+use NetBS\CoreBundle\Rule\RuleValidator;
 use NetBS\FichierBundle\Entity\Attribution;
 use Psr\Log\LoggerInterface;
 
@@ -16,10 +20,49 @@ class MailingTargetResolver
     private $entityManager;
     private $logger;
 
-    public function __construct(EntityManagerInterface $entityManager, LoggerInterface $logger)
+    /** @var BSUser[]|null users a rule recipient may select, loaded once per resolution */
+    private ?array $mailableUsers = null;
+
+    public function __construct(EntityManagerInterface $entityManager, LoggerInterface $logger, private readonly RuleEvaluator $ruleEvaluator, private readonly RuleValidator $ruleValidator)
     {
         $this->entityManager = $entityManager;
         $this->logger = $logger;
+    }
+
+    /**
+     * Emails of the mailable users whose membre matches the target's rule.
+     *
+     * @throws BrokenMailingRuleException when the rule cannot be evaluated
+     */
+    private function resolveRule(MailingTarget $target): array
+    {
+        $stored = $target->getTargetRule();
+        if ($stored === null) {
+            return [];
+        }
+
+        // As for LDAP: a rule that no longer validates (e.g. a deleted fonction,
+        // which would otherwise just match nobody) is broken, not empty.
+        $problem = $this->ruleValidator->validate($stored->getDefinition(), 'membre', false)[0] ?? null;
+        if ($problem !== null) {
+            throw new BrokenMailingRuleException($target->getMailingList(), new RuleEvaluationException($problem));
+        }
+
+        $this->mailableUsers ??= $this->entityManager->getRepository(BSUser::class)->findMailableWithMembre();
+
+        $emails = [];
+        try {
+            $rule = $stored->rule();
+            foreach ($this->mailableUsers as $user) {
+                if ($this->ruleEvaluator->matchesStrict($rule, 'membre', $user->getMembre())) {
+                    $emails[] = $user->getEmail();
+                }
+            }
+        } catch (RuleEvaluationException|InvalidRuleException $e) {
+            throw new BrokenMailingRuleException($target->getMailingList(), $e);
+        }
+
+        return $emails;
     }
 
     /**
@@ -162,6 +205,10 @@ class MailingTargetResolver
                     }
                 }
                 break;
+
+            case MailingTarget::TYPE_RULE:
+                $emails = $this->resolveRule($target);
+                break;
         }
 
         // Addresses are case-insensitive; normalise so counts match the Postfix export.
@@ -179,6 +226,7 @@ class MailingTargetResolver
      */
     public function resolveTarget(MailingTarget $target): array
     {
+        $this->mailableUsers = null;
         return $this->resolveTargetInternal($target, []);
     }
 
@@ -223,6 +271,7 @@ class MailingTargetResolver
      */
     public function resolveMailingList(MailingList $mailingList): array
     {
+        $this->mailableUsers = null;
         return $this->resolveMailingListInternal($mailingList, []);
     }
 

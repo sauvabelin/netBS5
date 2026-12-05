@@ -27,6 +27,23 @@ class BSUserRepository extends ServiceEntityRepository
     }
 
     /**
+     * Users mail can be sent to on behalf of their membre: active, linked to a
+     * membre, with an email. Membres are fetched along (rules read them).
+     *
+     * @return BSUser[]
+     */
+    public function findMailableWithMembre(): array
+    {
+        return $this->createQueryBuilder('u')
+            ->addSelect('m')
+            ->join('u.membre', 'm')
+            ->where('u.isActive = true')
+            ->andWhere("u.email IS NOT NULL AND u.email <> ''")
+            ->getQuery()
+            ->getResult();
+    }
+
+    /**
      * Whether any user other than $exceptId (soft-deleted ones included, they
      * still hold their unique index slots) uses one of $handles as username or
      * login username.

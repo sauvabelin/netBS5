@@ -48,6 +48,11 @@ class ValidMailingTargetValidator extends ConstraintValidator
                 'field' => 'liste',
                 'isEmpty' => function($val) { return $val === null; }
             ],
+            MailingTarget::TYPE_RULE => [
+                'getter' => 'getTargetRule',
+                'field' => 'règle',
+                'isEmpty' => function($val) { return $val === null; }
+            ],
         ];
 
         if (!isset($validations[$type])) {
