@@ -310,7 +310,7 @@ class APMBSReservation {
     /**
      * @param string $email
      */
-    public function setEmail(string $email): void
+    public function setEmail(?string $email): void
     {
         $this->email = $email;
     }
@@ -326,7 +326,7 @@ class APMBSReservation {
     /**
      * @param string $phone
      */
-    public function setPhone(string $phone): void
+    public function setPhone(?string $phone): void
     {
         $this->phone = $phone;
     }
@@ -342,7 +342,7 @@ class APMBSReservation {
     /**
      * @param string $unite
      */
-    public function setUnite(string $unite): void
+    public function setUnite(?string $unite): void
     {
         $this->unite = $unite;
     }
