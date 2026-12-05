@@ -98,7 +98,7 @@ final class MailingRuleTargetTest extends TestCase
         $repository->method('findBy')->willReturn([$list]);
         $resolver = $this->createMock(MailingTargetResolver::class);
         $resolver->method('resolveMailingList')
-            ->willThrowException(new BrokenMailingRuleException($list, new \RuntimeException('boom')));
+            ->willThrowException(new BrokenMailingRuleException($list, 'boom'));
         $builder = new PostfixVirtualMapBuilder($repository, $resolver, new MailingDomains(['sauvabelin.ch'], []));
 
         $request = Request::create('/mailing-export/postfix-map', server: ['HTTP_X_AUTHORIZATION' => 'Bearer s3cret']);

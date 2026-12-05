@@ -78,6 +78,32 @@ final class MailingRuleTargetValidationTest extends KernelTestCase
         $resolver->resolveMailingList($list);
     }
 
+    public function test_find_broken_rule_reports_only_active_lists(): void
+    {
+        $fonction = $this->createFonction($this->em);
+        $deletedId = $fonction->getId();
+        $this->em->remove($fonction);
+        $this->em->flush();
+
+        $list = (new MailingList())->setName('Chefs')->setBaseAddress('broken-rule-test@sauvabelin.ch');
+        $target = (new MailingTarget())->setType(MailingTarget::TYPE_RULE);
+        $target->setTargetRuleJson(Rule::blocks(new RuleGroup('and', [
+            new RuleCondition('membre.fonctions', ['fonctions' => [$deletedId]]),
+        ]))->toJson());
+        $list->addTarget($target);
+        $list->setActive(false);
+        $this->em->persist($list);
+        $this->em->flush();
+        $this->persisted = $list;
+
+        $resolver = self::getContainer()->get(MailingTargetResolver::class);
+        $this->assertNull($resolver->findBrokenRule());
+
+        $list->setActive(true);
+        $this->em->flush();
+        $this->assertSame($list->getId(), $resolver->findBrokenRule()?->getMailingList()->getId());
+    }
+
     public function test_labeler_claims_rule_of_a_mailing_target(): void
     {
         $list = (new MailingList())->setName('Chefs')->setBaseAddress('rule-labeler-test@sauvabelin.ch');

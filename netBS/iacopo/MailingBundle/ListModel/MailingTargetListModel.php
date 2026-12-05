@@ -87,15 +87,15 @@ class MailingTargetListModel extends BaseListModel
                     $display = htmlspecialchars($label, ENT_QUOTES, 'UTF-8');
 
                     try {
-                        $details = $this->targetResolver->getTargetDetails($target);
+                        $emails = $this->targetResolver->resolveTarget($target);
                     } catch (BrokenMailingRuleException $e) {
                         $error = htmlspecialchars($e->getMessage(), ENT_QUOTES, 'UTF-8');
                         return "{$display}<span class='badge text-bg-danger ms-2' title='{$error}' data-bs-toggle='tooltip'>Règle invalide</span>";
                     }
-                    $count = (int)$details['count'];
+                    $count = count($emails);
                     $emails = array_map(function($email) {
                         return htmlspecialchars($email, ENT_QUOTES, 'UTF-8');
-                    }, $details['emails']);
+                    }, $emails);
                     $emailsList = implode("\n", $emails);
 
                     $countBadge = $count > 0
@@ -117,9 +117,8 @@ class MailingTargetListModel extends BaseListModel
 
                     $edit = '';
                     if ($target->getType() === MailingTarget::TYPE_RULE) {
-                        $ruleUrl = htmlspecialchars($this->router->generate('iacopo.mailing.target.rule.edit', ['id' => $target->getId()]), ENT_QUOTES, 'UTF-8');
                         $edit = "<button type=\"button\" class=\"btn btn-sm btn-outline-secondary me-1\" title=\"Modifier la règle\"
-                            data-controller=\"modal\" data-modal-url-value=\"{$ruleUrl}\" data-action=\"click->modal#open\">
+                            data-controller=\"modal\" data-modal-url-value=\"{$editUrl}\" data-action=\"click->modal#open\">
                             <i class=\"fas fa-edit\"></i>
                         </button>";
                     }

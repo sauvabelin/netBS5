@@ -56,7 +56,7 @@ final class MailingRuleTargetModalTest extends WebTestCase
         $this->assertSame($first, $target->getTargetRuleJson());
 
         $second = Rule::expert('membre.getId() > 1')->toJson();
-        $this->submitModal('/netBS/mailing/target/' . $target->getId() . '/rule', $second);
+        $this->submitModal('/netBS/mailing/target/' . $target->getId() . '/edit', $second);
 
         $this->em->clear();
         $edited = $this->ruleTarget();
