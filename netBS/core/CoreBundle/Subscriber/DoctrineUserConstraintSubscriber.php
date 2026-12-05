@@ -2,10 +2,14 @@
 
 namespace NetBS\CoreBundle\Subscriber;
 
+use Doctrine\Bundle\DoctrineBundle\Attribute\AsDoctrineListener;
+use Doctrine\ORM\Events;
+use NetBS\CoreBundle\Utils\DoctrineListenerPriority;
 use Doctrine\ORM\Event\PreUpdateEventArgs;
 use NetBS\CoreBundle\Exceptions\UserConstraintException;
 use NetBS\CoreBundle\Validator\Constraints\UserValidator;
 
+#[AsDoctrineListener(event: Events::preUpdate, priority: DoctrineListenerPriority::BEFORE_GEDMO)]
 class DoctrineUserConstraintSubscriber
 {
     private $validator;

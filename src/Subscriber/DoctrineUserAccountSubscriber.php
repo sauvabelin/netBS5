@@ -2,7 +2,10 @@
 
 namespace App\Subscriber;
 
+use Doctrine\Bundle\DoctrineBundle\Attribute\AsDoctrineListener;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Events;
+use NetBS\CoreBundle\Utils\DoctrineListenerPriority;
 use Doctrine\ORM\Event\PostPersistEventArgs;
 use Doctrine\ORM\Event\PostUpdateEventArgs;
 use NetBS\CoreBundle\Utils\StrUtil;
@@ -27,6 +30,8 @@ use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
  * Gère la création de comptes utilisateur basés sur la création d'attributions
  * Aime pas du tout qu'on lui file des services qui dépendent de l'entity manager
  */
+#[AsDoctrineListener(event: Events::postPersist, priority: DoctrineListenerPriority::BEFORE_GEDMO)]
+#[AsDoctrineListener(event: Events::postUpdate, priority: DoctrineListenerPriority::BEFORE_GEDMO)]
 class DoctrineUserAccountSubscriber
 {
     private $encoder;

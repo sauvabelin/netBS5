@@ -2,6 +2,9 @@
 
 namespace Ovesco\FacturationBundle\Subscriber;
 
+use Doctrine\Bundle\DoctrineBundle\Attribute\AsDoctrineListener;
+use Doctrine\ORM\Events;
+use NetBS\CoreBundle\Utils\DoctrineListenerPriority;
 use Doctrine\ORM\Event\PostLoadEventArgs;
 use NetBS\FichierBundle\Mapping\BaseFamille;
 use NetBS\FichierBundle\Mapping\BaseMembre;
@@ -11,6 +14,7 @@ use Ovesco\FacturationBundle\Entity\Facture;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 
+#[AsDoctrineListener(event: Events::postLoad, priority: DoctrineListenerPriority::BEFORE_GEDMO)]
 class DoctrineDebiteurSubscriber
 {
     const MEMBRE    = 'membre';

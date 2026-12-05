@@ -2,6 +2,9 @@
 
 namespace NetBS\CoreBundle\Subscriber;
 
+use Doctrine\Bundle\DoctrineBundle\Attribute\AsDoctrineListener;
+use Doctrine\ORM\Events;
+use NetBS\CoreBundle\Utils\DoctrineListenerPriority;
 use Doctrine\ORM\Event\LoadClassMetadataEventArgs;
 use NetBS\CoreBundle\Entity\DynamicList;
 use NetBS\CoreBundle\Entity\ExportConfiguration;
@@ -10,6 +13,7 @@ use NetBS\CoreBundle\Entity\Notification;
 use NetBS\CoreBundle\Entity\UserLog;
 use NetBS\SecureBundle\Service\SecureConfig;
 
+#[AsDoctrineListener(event: Events::loadClassMetadata, priority: DoctrineListenerPriority::BEFORE_GEDMO)]
 class DoctrineMapperSubscriber
 {
     protected $secureConfig;

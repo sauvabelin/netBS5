@@ -2,12 +2,16 @@
 
 namespace NetBS\FichierBundle\Subscriber;
 
+use Doctrine\Bundle\DoctrineBundle\Attribute\AsDoctrineListener;
+use Doctrine\ORM\Events;
+use NetBS\CoreBundle\Utils\DoctrineListenerPriority;
 use Doctrine\ORM\Event\PrePersistEventArgs;
 use NetBS\FichierBundle\Mapping\BaseFamille;
 use NetBS\FichierBundle\Mapping\BaseGeniteur;
 use NetBS\FichierBundle\Mapping\BaseMembre;
 use NetBS\FichierBundle\Service\FichierConfig;
 
+#[AsDoctrineListener(event: Events::prePersist, priority: DoctrineListenerPriority::BEFORE_GEDMO)]
 class DoctrinePostLoadContactSubscriber
 {
     protected $config;

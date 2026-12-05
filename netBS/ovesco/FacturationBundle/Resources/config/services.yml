@@ -29,10 +29,7 @@ services:
         tags:
             - { name: netbs.select2_provider }
 
-    Ovesco\FacturationBundle\Subscriber\DoctrineDebiteurSubscriber:
-        tags:
-            # priority 10: keeps it ahead of the other postLoad listeners, as when it was a subscriber
-            - { name: doctrine.event_listener, event: postLoad, priority: 10 }
+    Ovesco\FacturationBundle\Subscriber\DoctrineDebiteurSubscriber: ~
 
     Ovesco\FacturationBundle\Exporter\CSVPaiements:
         tags:

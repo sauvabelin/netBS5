@@ -2,6 +2,9 @@
 
 namespace NetBS\CoreBundle\Subscriber;
 
+use Doctrine\Bundle\DoctrineBundle\Attribute\AsDoctrineListener;
+use Doctrine\ORM\Events;
+use NetBS\CoreBundle\Utils\DoctrineListenerPriority;
 use Doctrine\Common\Util\ClassUtils;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Event\OnFlushEventArgs;
@@ -13,6 +16,11 @@ use NetBS\CoreBundle\Service\LoggerManager;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 
+#[AsDoctrineListener(event: Events::postPersist, priority: DoctrineListenerPriority::BEFORE_GEDMO)]
+#[AsDoctrineListener(event: Events::preUpdate, priority: DoctrineListenerPriority::BEFORE_GEDMO)]
+#[AsDoctrineListener(event: Events::preRemove, priority: DoctrineListenerPriority::BEFORE_GEDMO)]
+#[AsDoctrineListener(event: Events::onFlush, priority: DoctrineListenerPriority::AUDIT_LOG_ON_FLUSH)]
+#[AsDoctrineListener(event: Events::postFlush, priority: DoctrineListenerPriority::BEFORE_GEDMO)]
 class AuditLogSubscriber
 {
     private TokenStorageInterface $storage;
