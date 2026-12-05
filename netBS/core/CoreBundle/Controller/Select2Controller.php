@@ -20,13 +20,13 @@ class Select2Controller extends AbstractController
     #[Route('/netbs/select2/results', name: 'netbs.core.select2.results')]
     public function resultsAction(Request $request, Select2ProviderManager $select2ProviderManager) {
 
-        $class      = $request->get('ajaxClass');
+        $class      = $request->query->get('ajaxClass');
         if (empty($class)) {
             return $this->json(['results' => []]);
         }
-        $nullOption = $request->get('nullOption') === '1';
+        $nullOption = $request->query->get('nullOption') === '1';
         $provider   = $select2ProviderManager->getProvider(base64_decode($class));
-        $search     = $request->get(self::SEARCH_NEEDLE);
+        $search     = $request->query->get(self::SEARCH_NEEDLE);
         $items      = $provider->search($search);
 
         $results    = [];

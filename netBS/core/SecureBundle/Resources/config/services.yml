@@ -82,9 +82,7 @@ services:
         tags:
             - { name: netbs.select2_provider }
 
-    NetBS\SecureBundle\Subscriber\DoctrineMapperSubscriber:
-        tags:
-            - { name: doctrine.event_subscriber }
+    NetBS\SecureBundle\Subscriber\DoctrineMapperSubscriber: ~
 
     NetBS\SecureBundle\Form\UserType:
         tags:

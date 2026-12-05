@@ -2,15 +2,18 @@
 
 namespace NetBS\FichierBundle\Subscriber;
 
-use Doctrine\Common\EventSubscriber;
-use Doctrine\Common\Util\ClassUtils;
-use Doctrine\ORM\Event\LifecycleEventArgs;
-use Doctrine\ORM\Event\LoadClassMetadataEventArgs;
+use Doctrine\Bundle\DoctrineBundle\Attribute\AsDoctrineListener;
 use Doctrine\ORM\Events;
+use NetBS\CoreBundle\Utils\DoctrineListenerPriority;
+use Doctrine\Common\Util\ClassUtils;
+use Doctrine\ORM\Event\LoadClassMetadataEventArgs;
+use Doctrine\ORM\Event\PrePersistEventArgs;
 use NetBS\FichierBundle\Service\FichierConfig;
 use NetBS\SecureBundle\Service\SecureConfig;
 
-class DoctrineMapperSubscriber implements EventSubscriber
+#[AsDoctrineListener(event: Events::loadClassMetadata, priority: DoctrineListenerPriority::BEFORE_GEDMO)]
+#[AsDoctrineListener(event: Events::prePersist, priority: DoctrineListenerPriority::BEFORE_GEDMO)]
+class DoctrineMapperSubscriber
 {
     protected $config;
 
@@ -22,15 +25,7 @@ class DoctrineMapperSubscriber implements EventSubscriber
         $this->secureConfig = $secureConfig;
     }
 
-    public function getSubscribedEvents()
-    {
-        return [
-            Events::loadClassMetadata,
-            Events::prePersist
-        ];
-    }
-
-    public function prePersist(LifecycleEventArgs $eventArgs) {
+    public function prePersist(PrePersistEventArgs $eventArgs): void {
 
         switch(ClassUtils::getClass($eventArgs->getObject()))
         {
@@ -39,7 +34,7 @@ class DoctrineMapperSubscriber implements EventSubscriber
         }
     }
     
-    public function loadClassMetadata(LoadClassMetadataEventArgs $eventArgs) {
+    public function loadClassMetadata(LoadClassMetadataEventArgs $eventArgs): void {
 
 
         switch($eventArgs->getClassMetadata()->getName())

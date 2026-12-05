@@ -30,7 +30,7 @@ class PageGroupeListener
      */
     public function extendsPageGroupe(PreRenderLayoutEvent $event) {
 
-        $route  = $this->stack->getCurrentRequest()->get('_route');
+        $route  = $this->stack->getCurrentRequest()->attributes->get('_route');
 
         if($route !== "netbs.fichier.groupe.page_groupe")
             return;

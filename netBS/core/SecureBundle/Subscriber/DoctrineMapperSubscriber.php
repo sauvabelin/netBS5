@@ -2,15 +2,17 @@
 
 namespace NetBS\SecureBundle\Subscriber;
 
-use Doctrine\Common\EventSubscriber;
-use Doctrine\ORM\Event\LoadClassMetadataEventArgs;
+use Doctrine\Bundle\DoctrineBundle\Attribute\AsDoctrineListener;
 use Doctrine\ORM\Events;
+use NetBS\CoreBundle\Utils\DoctrineListenerPriority;
+use Doctrine\ORM\Event\LoadClassMetadataEventArgs;
 use NetBS\FichierBundle\Service\FichierConfig;
 use NetBS\SecureBundle\Service\SecureConfig;
 use Doctrine\ORM\Mapping\JoinColumn;
 use Doctrine\ORM\Mapping\JoinTable;
 
-class DoctrineMapperSubscriber implements EventSubscriber
+#[AsDoctrineListener(event: Events::loadClassMetadata, priority: DoctrineListenerPriority::BEFORE_GEDMO)]
+class DoctrineMapperSubscriber
 {
     protected $fichierConfig;
 
@@ -22,14 +24,7 @@ class DoctrineMapperSubscriber implements EventSubscriber
         $this->secureConfig     = $secureConfig;
     }
 
-    public function getSubscribedEvents()
-    {
-        return [
-            Events::loadClassMetadata
-        ];
-    }
-
-    public function loadClassMetadata(LoadClassMetadataEventArgs $eventArgs) {
+    public function loadClassMetadata(LoadClassMetadataEventArgs $eventArgs): void {
 
         switch($eventArgs->getClassMetadata()->getName()) {
 

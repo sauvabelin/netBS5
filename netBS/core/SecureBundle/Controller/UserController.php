@@ -30,7 +30,7 @@ class UserController extends AbstractController
     #[Route('/user/list', name: 'netbs.secure.user.list_users')]
     public function listUsersAction(Request $request) {
 
-        $username = empty($request->get('username')) ? null : $request->get('username');
+        $username = $request->query->get('username') ?: null;
         return $this->render('@NetBSSecure/user/list_users.html.twig', [
             'username' => $username
         ]);

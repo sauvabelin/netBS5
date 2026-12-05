@@ -1,6 +1,8 @@
 doctrine:
     dbal:
         url: '%env(resolve:DATABASE_URL)%'
+        # DBAL 4 always uses savepoints for nested transactions.
+        use_savepoints: true
 
         # IMPORTANT: You MUST configure your server version,
         # either here or in the DATABASE_URL env var (see .env file)
@@ -10,6 +12,8 @@ doctrine:
         schema_filter: ~^(?!tente_|nextcloud_|materialized_view_|postfix_|migration_versions|messenger_messages|sauvabelin_netbs_rule_mailing_list|sauvabelin_netbs_redirect_mailing_list|ovesco_galerie_)~
     orm:
         auto_generate_proxy_classes: true
+        enable_lazy_ghost_objects: true
+        report_fields_where_declared: true
         auto_mapping: true
         filters:
             softdeleteable:

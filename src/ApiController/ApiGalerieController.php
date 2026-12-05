@@ -86,7 +86,7 @@ class ApiGalerieController extends AbstractController
      */
     private function generateDirectoryResponse(Request $request, GalerieConfig $config, SerializerInterface $serializer) {
 
-        $realPath       = Directory::resolveHashPath($config->getFullMappedDirectory(), (string) $request->get('path'));
+        $realPath       = Directory::resolveHashPath($config->getFullMappedDirectory(), (string) $request->query->get('path'));
 
         if(!is_dir($realPath))
             throw $this->createNotFoundException("Directory with path $realPath not found");

@@ -25,7 +25,7 @@ class DashboardListener
      */
     public function extendsDashboard(PreRenderLayoutEvent $event) {
 
-        $route  = $this->stack->getCurrentRequest()->get('_route');
+        $route  = $this->stack->getCurrentRequest()->attributes->get('_route');
 
         if($route !== "netbs.core.home.dashboard")
             return;

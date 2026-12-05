@@ -17,7 +17,7 @@ function renderFamilyCard(family, selectedId) {
 
 function renderGeniteurs(geniteurs) {
     if (!geniteurs || geniteurs.length === 0) return '';
-    const items = geniteurs.map((g) => `<div>${g.prenom} ${g.nom}</div>`).join('');
+    const items = geniteurs.map((g) => `<div>${g.prenom} ${g.visualNom}</div>`).join('');
     return `<div><strong>Parents/Représentants légaux</strong>${items}</div>`;
 }
 

@@ -69,9 +69,9 @@ class APMBSController extends AbstractController
 
     #[Route('/cabane/{id}/full-calendar-reservations', name: 'sauvabelin.apmbs.full_calendar_cabane_reservations')]
     public function cabaneFullCalendarReservationsAction(Cabane $cabane, Request $request, EntityManagerInterface $em, GoogleCalendarManager $gcm) {
-        $start = new \DateTimeImmutable($request->get('start'));
-        $end = new \DateTimeImmutable($request->get('end'));
-        $highlight = $request->get('reservationId');
+        $start = new \DateTimeImmutable($request->query->get('start'));
+        $end = new \DateTimeImmutable($request->query->get('end'));
+        $highlight = $request->query->get('reservationId');
         $highlight = $highlight ? intval($highlight) : null;
 
         // No need to take larger range for google calendar
