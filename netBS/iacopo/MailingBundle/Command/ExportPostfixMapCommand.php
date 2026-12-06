@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Iacopo\MailingBundle\Command;
 
+use Iacopo\MailingBundle\Service\BrokenMailingRuleException;
 use Iacopo\MailingBundle\Service\PostfixVirtualMapBuilder;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -39,7 +40,12 @@ final class ExportPostfixMapCommand extends Command
         // Diagnostics go to stderr so stdout stays a clean map when piping.
         $io = (new SymfonyStyle($input, $output))->getErrorStyle();
 
-        $map = $this->builder->build();
+        try {
+            $map = $this->builder->build();
+        } catch (BrokenMailingRuleException $e) {
+            $io->error($e->getMessage());
+            return Command::FAILURE;
+        }
         foreach ($map->warnings as $warning) {
             $io->warning($warning);
         }
