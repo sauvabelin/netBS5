@@ -99,3 +99,9 @@ services:
     NetBS\SecureBundle\Helper\UserHelper:
         tags:
             - { name: netbs.helper }
+
+    # Two-factor authentication (scheb/2fa): status, mailer, backup codes, limits.
+    NetBS\SecureBundle\TwoFactor\:
+        resource: '../../TwoFactor'
+
+    NetBS\SecureBundle\EventSubscriber\ResetTrustOnPasswordResetListener: ~
