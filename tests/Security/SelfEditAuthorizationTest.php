@@ -67,12 +67,4 @@ final class SelfEditAuthorizationTest extends WebTestCase
         $this->assertResponseStatusCodeSame(403);
         $this->assertSame('self-edit@example.test', $this->reloadUser($this->client, 'self-edit-user')->getEmail());
     }
-
-    public function test_user_can_change_their_own_email(): void
-    {
-        $this->editSelf(['field' => 'email', 'type' => 'email'], 'self-edit-new@example.test');
-
-        $this->assertResponseIsSuccessful();
-        $this->assertSame('self-edit-new@example.test', $this->reloadUser($this->client, 'self-edit-user')->getEmail());
-    }
 }

@@ -45,6 +45,11 @@ framework:
             policy: 'fixed_window'
             limit: 5
             interval: '15 minutes'
+        # Wrong passwords on "Confirmez votre mot de passe", per user (AccountController).
+        password_confirm:
+            policy: 'sliding_window'
+            limit: 5
+            interval: '15 minutes'
 
 when@test:
     framework:

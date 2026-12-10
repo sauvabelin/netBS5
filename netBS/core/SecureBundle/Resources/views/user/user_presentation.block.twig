@@ -3,6 +3,30 @@
 <div class="form-horizontal">
     {{ fake_row("Nom d'utilisateur", user.loginUsername) }}
     {{ fake_row("Identifiant", user.username) }}
-    {{ form_row(userForm.email) }}
+    {% set emailStatus %}
+        {{ user.email ?: 'Aucune' }}
+        {% if user.email %}
+            <span class="badge {{ user.emailVerified ? 'bg-success' : 'bg-secondary' }}">{{ user.emailVerified ? 'vérifiée' : 'non vérifiée' }}</span>
+        {% endif %}
+        {% if user.pendingEmail %}
+            <br><small class="text-muted">En attente de confirmation : {{ user.pendingEmail }}</small>
+        {% endif %}
+    {% endset %}
+    {{ fake_row("Email du compte", emailStatus) }}
     {{ fake_row("Email utilisé", user.sendableEmail) }}
+</div>
+
+<form method="post" action="{{ path('netbs.secure.account.revoke_trusted') }}" class="mt-3">
+    <input type="hidden" name="_token" value="{{ csrf_token('revoke_trusted') }}">
+    <button type="submit" class="btn btn-outline-secondary btn-sm">Révoquer tous les navigateurs de confiance</button>
+</form>
+
+<div class="d-flex flex-wrap gap-2 mt-3">
+    <a href="{{ path('netbs.secure.account.email_edit') }}" class="btn btn-outline-secondary btn-sm">Changer d'adresse email</a>
+    {% if user.email and not user.emailVerified %}
+        <form method="post" action="{{ path('netbs.secure.account.email_send_verification') }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('email_send_verification') }}">
+            <button type="submit" class="btn btn-outline-primary btn-sm">Vérifier</button>
+        </form>
+    {% endif %}
 </div>

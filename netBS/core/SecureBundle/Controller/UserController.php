@@ -13,6 +13,7 @@ use NetBS\SecureBundle\Mapping\BaseUser;
 use NetBS\SecureBundle\Model\ChangePassword;
 use NetBS\SecureBundle\Service\SecureConfig;
 use NetBS\SecureBundle\Service\UserManager;
+use NetBS\SecureBundle\TwoFactor\TwoFactorManager;
 use NetBS\SecureBundle\Voter\CRUD;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
@@ -41,8 +42,9 @@ class UserController extends AbstractController
      * @return \Symfony\Component\HttpFoundation\RedirectResponse|\Symfony\Component\HttpFoundation\Response
      */
     #[Route('/user/edit/{id}', name: 'netbs.secure.user.edit_user')]
-    public function updateUserAction(Request $request, $id, UserManager $manager) {
+    public function updateUserAction(Request $request, $id, UserManager $manager, TwoFactorManager $twoFactor) {
         $user       = $manager->find($id) ?? throw $this->createNotFoundException();
+        $oldEmail   = $user->getEmail();
         $form       = $this->createForm(UserType::class, $user, ['operation' => CRUD::UPDATE]);
 
         $form->handleRequest($request);
@@ -51,6 +53,8 @@ class UserController extends AbstractController
             $user   = $form->getData();
 
             $manager->updateUser($user);
+            // An address set by an admin is unverified: email codes stop, and the user is told at the old one.
+            $twoFactor->onAdminEmailChange($user, $oldEmail, $this->getUser());
             $this->addFlash("success", "{$user->getLoginUsername()} mis à jour");
             return $this->redirectToRoute('netbs.secure.user.list_users');
         }

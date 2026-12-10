@@ -29,10 +29,15 @@ class XEditableController extends AbstractController
             if(!$this->isGranted(CRUD::UPDATE, $item))
                 return new JsonResponse(['message' => "Vous n'avez pas le droit de modifier cet élément."], 403);
 
-            // The client picks the field: on accounts, anything beyond the email
-            // (roles, flags, linked membre…) is admin-only.
+            // The client picks the field: on accounts, anything not listed in
+            // SELF_EDITABLE_FIELDS (roles, flags, linked membre…) is admin-only.
             if($item instanceof BaseUser && !$this->isGranted('ROLE_ADMIN')
                 && !in_array($xeditable->getField(), BaseUser::SELF_EDITABLE_FIELDS, true))
+                return new JsonResponse(['message' => "Vous n'avez pas le droit de modifier cet élément."], 403);
+
+            // The account email changes through "Mon compte" (verified link) or the admin user
+            // form (TwoFactorManager::onAdminEmailChange), never inline.
+            if($item instanceof BaseUser && $xeditable->getField() === 'email')
                 return new JsonResponse(['message' => "Vous n'avez pas le droit de modifier cet élément."], 403);
 
             $form       = $this->createFormBuilder($item, array('csrf_protection' => false))

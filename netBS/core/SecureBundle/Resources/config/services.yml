@@ -105,3 +105,5 @@ services:
         resource: '../../TwoFactor'
 
     NetBS\SecureBundle\EventSubscriber\ResetTrustOnPasswordResetListener: ~
+
+    NetBS\SecureBundle\EventSubscriber\RecordRecentAuthenticationListener: ~

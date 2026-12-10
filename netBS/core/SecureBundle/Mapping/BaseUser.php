@@ -36,7 +36,8 @@ class BaseUser implements
     use SoftDeleteableEntity;
 
     /** Fields a non-admin may change on their own account through XEditable. */
-    public const SELF_EDITABLE_FIELDS = ['email'];
+    /** Account fields a non-admin may change inline (x-editable). The email has its own verified flow. */
+    public const SELF_EDITABLE_FIELDS = [];
 
     /** How long an emailed login code stays valid. */
     public const EMAIL_AUTH_CODE_TTL = 600;
@@ -612,6 +613,18 @@ class BaseUser implements
     {
         $this->emailAuthCode = $authCode;
         $this->emailAuthCodeSentAt = new \DateTimeImmutable();
+    }
+
+    public function clearEmailAuthCode(): void
+    {
+        $this->emailAuthCode = null;
+        $this->emailAuthCodeSentAt = null;
+    }
+
+    /** The stored switch, whatever the email's verification state (isEmailAuthEnabled() needs both). */
+    public function isEmailAuthSwitchedOn(): bool
+    {
+        return $this->emailAuthEnabled;
     }
 
     public function getTrustedTokenVersion(): int
