@@ -99,7 +99,13 @@ class SettingsFormFactory
             ]],
             // shown in plain text: admins hand these passwords out, they are not personal
             SettingType::Secret => [TextType::class, ['attr' => ['maxlength' => 255, 'autocomplete' => 'off']]],
-            SettingType::Choice => [ChoiceType::class, ['choices' => array_flip($d->choices)]],
+            SettingType::Choice => [ChoiceType::class, ['choices' => array_flip($d->choiceList())]],
+            SettingType::MultiChoice => [ChoiceType::class, [
+                'choices'  => array_flip($d->choiceList()),
+                'multiple' => true,
+                'expanded' => true,
+                'attr'     => ['class' => 'settings-multi-choice'],
+            ]],
             // an empty rule deletes the row, so no condition means the legacy logic
             SettingType::Rule   => [RuleType::class, ['context' => $d->context, 'required' => false, 'empty_text' => self::RULE_NOT_SET]],
         };
@@ -109,11 +115,20 @@ class SettingsFormFactory
     {
         $raw = $this->parameters->getValue($d->namespace, $d->key);
 
-        return $d->type === SettingType::Int ? (preg_match('/^-?\d+$/', (string) $raw) ? (int) $raw : null) : $raw;
+        return match ($d->type) {
+            SettingType::Int         => preg_match('/^-?\d+$/', (string) $raw) ? (int) $raw : null,
+            // values no longer offered (a deleted role) are dropped: the next save forgets them
+            SettingType::MultiChoice => array_values(array_intersect(SettingDefinition::splitList($raw), array_keys($d->choiceList()))),
+            default                  => $raw,
+        };
     }
 
     private static function toRaw(mixed $data): ?string
     {
-        return $data === null ? null : (string) $data;
+        return match (true) {
+            $data === null    => null,
+            \is_array($data) => implode(',', $data),
+            default           => (string) $data,
+        };
     }
 }

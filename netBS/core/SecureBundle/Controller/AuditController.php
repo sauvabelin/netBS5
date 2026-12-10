@@ -11,6 +11,7 @@ use NetBS\SecureBundle\Form\AuditPickType;
 use NetBS\SecureBundle\Mapping\BaseUser;
 use NetBS\SecureBundle\Service\AccessAuditService;
 use NetBS\SecureBundle\Service\SecureConfig;
+use NetBS\SecureBundle\TwoFactor\SensitiveRoles;
 use NetBS\SecureBundle\TwoFactor\TwoFactorStatus;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -27,6 +28,7 @@ final class AuditController extends AbstractController
         private readonly SecureConfig $secureConfig,
         private readonly FichierConfig $fichierConfig,
         private readonly TwoFactorStatus $twoFactor,
+        private readonly SensitiveRoles $sensitiveRoles,
     ) {}
 
     #[Route('/utilisateurs/audit', name: 'netbs.secure.audit.index')]
@@ -50,7 +52,7 @@ final class AuditController extends AbstractController
 
         return $this->render('@NetBSSecure/audit/index.html.twig', [
             'form'            => $form->createView(),
-            'sensitive_roles' => AccessAuditService::SENSITIVE_ROLES,
+            'sensitive_roles' => $this->sensitiveRoles->names(),
             'matrix'          => $this->audit->buildSensitiveRoleMatrix(),
         ]);
     }
@@ -65,7 +67,7 @@ final class AuditController extends AbstractController
 
         return $this->render('@NetBSSecure/audit/user_detail.html.twig', [
             'report'             => $this->audit->auditUser($user),
-            'sensitive_roles'    => AccessAuditService::SENSITIVE_ROLES,
+            'sensitive_roles'    => $this->sensitiveRoles->names(),
             'two_factor_methods' => $this->twoFactor->methods($user),
         ]);
     }
@@ -80,7 +82,7 @@ final class AuditController extends AbstractController
 
         return $this->render('@NetBSSecure/audit/scope_detail.html.twig', [
             'report'          => $this->audit->auditScope($groupe),
-            'sensitive_roles' => AccessAuditService::SENSITIVE_ROLES,
+            'sensitive_roles' => $this->sensitiveRoles->names(),
         ]);
     }
 
@@ -95,7 +97,7 @@ final class AuditController extends AbstractController
 
         return $this->render('@NetBSSecure/audit/scope_detail.html.twig', [
             'report'          => $this->audit->auditScope($roleEntity),
-            'sensitive_roles' => AccessAuditService::SENSITIVE_ROLES,
+            'sensitive_roles' => $this->sensitiveRoles->names(),
         ]);
     }
 }

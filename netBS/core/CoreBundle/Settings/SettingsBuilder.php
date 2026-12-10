@@ -43,6 +43,16 @@ class SettingsBuilder
         return $this->add($ns, $key, SettingType::Choice, $label, help: $help, default: $default, choices: $choices);
     }
 
+    /**
+     * @param array<string,string>|\Closure(): array<string,string> $choices value => label
+     * @param list<string> $default
+     */
+    public function multiChoice(string $ns, string $key, string $label, array|\Closure $choices, array $default = [], ?string $help = null): self
+    {
+        return $this->add($ns, $key, SettingType::MultiChoice, $label, help: $help,
+            default: $default === [] ? null : implode(',', $default), choices: $choices);
+    }
+
     /** Stored in the rules table by code = "<ns>.<key>"; unset means the legacy logic applies. */
     public function rule(string $ns, string $key, string $label, string $context, ?string $help = null): self
     {

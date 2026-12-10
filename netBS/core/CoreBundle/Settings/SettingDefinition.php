@@ -10,7 +10,8 @@ namespace NetBS\CoreBundle\Settings;
 final class SettingDefinition
 {
     /**
-     * @param array<string,string> $choices value => label, for SettingType::Choice
+     * @param array<string,string>|\Closure(): array<string,string> $choices value => label, for Choice and
+     *        MultiChoice; a closure is only called when the setting is edited or validated
      * @param string|null $context rule context id, for SettingType::Rule
      */
     public function __construct(
@@ -24,13 +25,25 @@ final class SettingDefinition
         public readonly ?int $min = null,
         public readonly ?int $max = null,
         public readonly ?int $minLength = null,
-        public readonly array $choices = [],
+        public readonly array|\Closure $choices = [],
         public readonly ?string $context = null,
     ) {
         // No rule set means the feature's legacy logic applies, so a rule has no default.
         if ($type === SettingType::Rule && ($default !== null || $context === null)) {
             throw new \LogicException(sprintf('Rule setting "%s" needs a context and no default.', $this->id()));
         }
+    }
+
+    /** @return array<string,string> value => label */
+    public function choiceList(): array
+    {
+        return $this->choices instanceof \Closure ? ($this->choices)() : $this->choices;
+    }
+
+    /** A MultiChoice raw value as its list of values. @return list<string> */
+    public static function splitList(?string $raw): array
+    {
+        return array_values(array_filter(array_map('trim', explode(',', (string) $raw)), fn(string $v) => $v !== ''));
     }
 
     public function id(): string

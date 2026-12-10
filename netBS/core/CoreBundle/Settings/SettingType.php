@@ -8,5 +8,7 @@ enum SettingType: string
     case Int    = 'int';
     case Secret = 'secret';
     case Choice = 'choice';
+    /** Several values of a choice list, stored comma-separated. */
+    case MultiChoice = 'multi_choice';
     case Rule   = 'rule';
 }
