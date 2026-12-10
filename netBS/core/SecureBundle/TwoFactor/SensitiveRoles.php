@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace NetBS\SecureBundle\TwoFactor;
 
 use NetBS\CoreBundle\Service\ParameterManager;
-use NetBS\CoreBundle\Settings\SettingDefinition;
 use NetBS\SecureBundle\Mapping\BaseUser;
 
 /**
@@ -41,7 +40,7 @@ class SensitiveRoles
     /** @return list<string> role names */
     public function names(): array
     {
-        return SettingDefinition::splitList($this->parameters->getValue(self::NAMESPACE, self::KEY));
+        return $this->parameters->getList(self::NAMESPACE, self::KEY);
     }
 
     /**
@@ -52,8 +51,6 @@ class SensitiveRoles
      */
     public function heldBy(BaseUser $user): array
     {
-        $held = array_map(fn($role) => $role->getRole(), $user->getAllRoles());
-
-        return array_values(array_intersect($this->names(), $held));
+        return array_values(array_intersect($this->names(), $user->getRolesAsString()));
     }
 }

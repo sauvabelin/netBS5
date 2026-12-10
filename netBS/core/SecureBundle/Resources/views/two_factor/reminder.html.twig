@@ -26,20 +26,16 @@
 
     {# Opens the setup in a new tab and, in this one, carries on to where the login was heading. #}
     <a href="{{ path(account_route) }}" target="_blank" rel="noopener" class="btn btn-primary w-100 mb-2"
-       id="twoFactorSetup" data-continue="{{ path('netbs.secure.two_factor.reminder_continue') }}">
+       id="twoFactorSetup">
         <i class="fas fa-external-link-alt me-1"></i> Configurer la double authentification
     </a>
-    <a href="{{ path('netbs.secure.two_factor.reminder_continue') }}" class="btn btn-outline-secondary w-100" data-turbo="false">
+    <a href="{{ continue_url }}" class="btn btn-outline-secondary w-100" id="twoFactorContinue" data-turbo="false">
         Continuer sans double authentification
     </a>
     <script>
-        (function () {
-            const setup = document.getElementById('twoFactorSetup');
-            // The browser opens the new tab from the click itself; only then leave this page.
-            setup.addEventListener('click', function () {
-                setTimeout(function () { window.location.assign(setup.dataset.continue); }, 0);
-            });
-        })();
+        // The browser opens the new tab from the click itself; only then leave this page.
+        document.getElementById('twoFactorSetup').addEventListener('click', () => setTimeout(() =>
+            window.location.assign(document.getElementById('twoFactorContinue').href)));
     </script>
 
     {% if roles is not empty %}

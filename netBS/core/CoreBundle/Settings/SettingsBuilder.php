@@ -50,7 +50,7 @@ class SettingsBuilder
     public function multiChoice(string $ns, string $key, string $label, array|\Closure $choices, array $default = [], ?string $help = null): self
     {
         return $this->add($ns, $key, SettingType::MultiChoice, $label, help: $help,
-            default: $default === [] ? null : implode(',', $default), choices: $choices);
+            default: $default === [] ? null : SettingDefinition::joinList($default), choices: $choices);
     }
 
     /** Stored in the rules table by code = "<ns>.<key>"; unset means the legacy logic applies. */

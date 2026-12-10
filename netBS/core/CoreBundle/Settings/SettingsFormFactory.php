@@ -127,7 +127,7 @@ class SettingsFormFactory
     {
         return match (true) {
             $data === null    => null,
-            \is_array($data) => implode(',', $data),
+            \is_array($data) => SettingDefinition::joinList($data),
             default           => (string) $data,
         };
     }

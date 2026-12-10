@@ -14,10 +14,10 @@ use PHPUnit\Framework\TestCase;
 
 final class SensitiveRolesTest extends TestCase
 {
-    private function sensitiveRoles(string $setting): SensitiveRoles
+    private function sensitiveRoles(string ...$names): SensitiveRoles
     {
         $parameters = $this->createMock(ParameterManager::class);
-        $parameters->method('getValue')->with(SensitiveRoles::NAMESPACE, SensitiveRoles::KEY)->willReturn($setting);
+        $parameters->method('getList')->with(SensitiveRoles::NAMESPACE, SensitiveRoles::KEY)->willReturn($names);
 
         return new SensitiveRoles($parameters);
     }
@@ -39,7 +39,7 @@ final class SensitiveRolesTest extends TestCase
         $commandant->addChild($tresorier);
         $tresorier->setParent($commandant);
 
-        $sensitive = $this->sensitiveRoles('ROLE_TRESORIER,ROLE_WIKI_ADMIN');
+        $sensitive = $this->sensitiveRoles('ROLE_TRESORIER', 'ROLE_WIKI_ADMIN');
 
         $this->assertSame(['ROLE_TRESORIER'], $sensitive->heldBy($this->user($commandant)));
         $this->assertSame([], $sensitive->heldBy($this->user(new Role('ROLE_USER'))));

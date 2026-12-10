@@ -51,9 +51,8 @@ final class AuditController extends AbstractController
         }
 
         return $this->render('@NetBSSecure/audit/index.html.twig', [
-            'form'            => $form->createView(),
-            'sensitive_roles' => $this->sensitiveRoles->names(),
-            'matrix'          => $this->audit->buildSensitiveRoleMatrix(),
+            'form'   => $form->createView(),
+            'matrix' => $this->audit->buildSensitiveRoleMatrix(),
         ]);
     }
 

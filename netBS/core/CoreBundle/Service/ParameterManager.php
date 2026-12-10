@@ -91,6 +91,12 @@ class ParameterManager
         return $raw ?? $definition->default;
     }
 
+    /** A MultiChoice setting as its list of values. @return list<string> */
+    public function getList(string $namespace, string $key): array {
+
+        return SettingDefinition::splitList($this->getValue($namespace, $key));
+    }
+
     /**
      * A rule setting lives in the rules table; an empty rule deletes the row, so the
      * feature's legacy logic applies again.

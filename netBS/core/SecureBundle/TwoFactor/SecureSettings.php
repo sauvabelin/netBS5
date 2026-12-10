@@ -11,6 +11,9 @@ use NetBS\SecureBundle\Service\SecureConfig;
 
 class SecureSettings implements SettingsProvider
 {
+    /** @var array<string,string>|null */
+    private ?array $roleChoices = null;
+
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly SecureConfig $config,
@@ -31,11 +34,15 @@ class SecureSettings implements SettingsProvider
     /** @return array<string,string> */
     private function roleChoices(): array
     {
+        if ($this->roleChoices !== null) {
+            return $this->roleChoices;
+        }
+
         $names = $this->em->getRepository($this->config->getRoleClass())->createQueryBuilder('r')
             ->select('r.role')
             ->orderBy('r.role')
             ->getQuery()->getSingleColumnResult();
 
-        return array_combine($names, $names);
+        return $this->roleChoices = array_combine($names, $names);
     }
 }

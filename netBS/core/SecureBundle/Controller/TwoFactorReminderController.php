@@ -34,6 +34,7 @@ final class TwoFactorReminderController extends AbstractController
         return $this->render('@NetBSSecure/two_factor/reminder.html.twig', [
             'roles'         => $this->sensitiveRoles->heldBy($user),
             'account_route' => RecentAuthentication::ACCOUNT_ROUTE,
+            'continue_url'  => $this->generateUrl(TwoFactorReminder::CONTINUE_ROUTE),
         ]);
     }
 

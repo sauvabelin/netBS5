@@ -40,6 +40,12 @@ final class SettingDefinition
         return $this->choices instanceof \Closure ? ($this->choices)() : $this->choices;
     }
 
+    /** A MultiChoice list of values as its raw value. */
+    public static function joinList(array $values): string
+    {
+        return implode(',', $values);
+    }
+
     /** A MultiChoice raw value as its list of values. @return list<string> */
     public static function splitList(?string $raw): array
     {
