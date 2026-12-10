@@ -6,7 +6,6 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\Mapping as ORM;
 use Gedmo\Mapping\Annotation as Gedmo;
 use Gedmo\SoftDeleteable\Traits\SoftDeleteableEntity;
-use NetBS\CoreBundle\Utils\StrUtil;
 use NetBS\FichierBundle\Mapping\BaseMembre;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
@@ -104,7 +103,6 @@ class BaseUser implements
         $this->dateAdded        = new \DateTime();
         $this->roles            = new ArrayCollection();
         $this->autorisations    = new ArrayCollection();
-        $this->salt             = sha1(StrUtil::randomString() . uniqid());
     }
 
     public function __toString()
@@ -387,6 +385,13 @@ class BaseUser implements
     public function removeRole(BaseRole $role) {
 
         $this->roles->removeElement($role);
+        return $this;
+    }
+
+    public function setSalt(?string $salt): static
+    {
+        $this->salt = $salt;
+
         return $this;
     }
 

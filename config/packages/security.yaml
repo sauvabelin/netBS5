@@ -1,12 +1,11 @@
 security:
     password_hashers:
-        App\Entity\BSUser:
-            algorithm: sha512
-            iterations: 5000
+        legacy_sha512: { algorithm: sha512, iterations: 5000, encode_as_base64: true }
+        App\Entity\BSUser: { algorithm: bcrypt, cost: 12, migrate_from: [legacy_sha512] }
 
     providers:
         database:
-            # The permanent username, carried by JWTs, remember-me and switch_user.
+            # The permanent username, carried by JWTs and remember-me.
             id: App\Security\BSUserProvider
         login_username:
             # The name typed at sign-in; the permanent username never signs in.
@@ -22,6 +21,9 @@ security:
             stateless: true
             provider: database
             user_checker: NetBS\SecureBundle\Security\ActiveUserChecker
+            login_throttling:
+                max_attempts: 5
+                interval: '15 minutes'
             json_login:
                 provider: login_username
                 check_path: /api/v1/netBS/gettoken
@@ -54,7 +56,6 @@ security:
             context: netbs   # shared with the oidc firewall
             provider: database
             user_checker: NetBS\SecureBundle\Security\ActiveUserChecker
-            switch_user: true
             form_login:
                 provider: login_username
                 login_path: netbs.secure.login.login
@@ -76,7 +77,8 @@ security:
 
     access_control:
         - { path: ^/api/v1/netBS/gettoken, roles: PUBLIC_ACCESS }
-        - { path: ^/api/v1/netBS, roles: IS_AUTHENTICATED_FULLY }
+        - { path: ^/api/v1/netBS/galerie, roles: IS_AUTHENTICATED_FULLY }
+        - { path: ^/api/v1/netBS, allow_if: "false" }
         - { path: ^/netBS/secure/login, roles: PUBLIC_ACCESS }
         - { path: ^/netBS/secure/forgot-password, roles: PUBLIC_ACCESS }
         - { path: ^/netBS/secure/reset-password, roles: PUBLIC_ACCESS }
@@ -93,3 +95,8 @@ security:
         # fonction-granted roles, so admins/commandants/QM pass too.
         - { path: ^/netBS/facturation, roles: ROLE_TRESORIER }
         - { path: ^/netBS, roles: [IS_AUTHENTICATED_FULLY, ROLE_USER] }
+
+when@test:
+    security:
+        password_hashers:
+            App\Entity\BSUser: { algorithm: bcrypt, cost: 4, migrate_from: [legacy_sha512] }
