@@ -59,7 +59,7 @@ class LoadGroupeData extends AbstractFixture implements OrderedFixtureInterface,
         $manager->flush();
 
         // --- Helper to create and persist a group ---
-        $makeGroupe = function (string $nom, string $typeName, $parent = null, string $ref = null) use ($c, $manager, $types) {
+        $makeGroupe = function (string $nom, string $typeName, $parent = null, ?string $ref = null) use ($c, $manager, $types) {
             $g = $c->createGroupe();
             $g->setNom($nom)->setGroupeType($types[$typeName]);
             if ($parent) {

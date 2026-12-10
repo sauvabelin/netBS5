@@ -177,9 +177,6 @@
     "monolog/monolog": {
         "version": "2.3.5"
     },
-    "namshi/jose": {
-        "version": "7.2.3"
-    },
     "nelmio/cors-bundle": {
         "version": "2.2",
         "recipe": {
@@ -508,9 +505,6 @@
     },
     "symfony/polyfill-mbstring": {
         "version": "v1.24.0"
-    },
-    "symfony/polyfill-php56": {
-        "version": "v1.20.0"
     },
     "symfony/polyfill-php80": {
         "version": "v1.24.0"

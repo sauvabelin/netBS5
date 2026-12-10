@@ -15,7 +15,7 @@ scheb_two_factor:
     # No server_name: the app's entry is labelled "netBS Sauvabelin: <login>".
     totp:
         enabled: true
-        issuer: 'netBS Sauvabelin'
+        issuer: 'NetBS'
         leeway: 0
         template: '@NetBSSecure/two_factor/form.html.twig'
 

@@ -38,7 +38,7 @@ class NetBSCollector extends DataCollector
         return $this->data;
     }
 
-    public function collect(Request $request, Response $response, \Throwable $exception = null): void
+    public function collect(Request $request, Response $response, ?\Throwable $exception = null): void
     {
         $bridges    = [];
         $exporters  = [];
