@@ -1,0 +1,11 @@
+{% extends '@NetBSCore/mailer/layout.txt.twig' %}
+
+{% block content %}
+Bonjour {{ user }},
+
+{% include '@NetBSSecure/email/security/_notice_text.txt.twig' %}
+
+Compte : {{ user.loginUsername }}
+
+Si vous n'êtes pas à l'origine de ce changement, contactez un administrateur netBS sans attendre.
+{% endblock %}

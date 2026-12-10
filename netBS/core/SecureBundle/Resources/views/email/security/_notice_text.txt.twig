@@ -1,0 +1,16 @@
+{#- One sentence per security notice (see SecurityMailer constants). -#}
+{%- if notice == 'totp_enabled' -%}
+L'application d'authentification a été activée sur votre compte netBS.
+{%- elseif notice == 'totp_disabled' -%}
+L'application d'authentification a été désactivée sur votre compte netBS.
+{%- elseif notice == 'email_enabled' -%}
+Les codes de connexion par email ont été activés sur votre compte netBS.
+{%- elseif notice == 'email_disabled' -%}
+Les codes de connexion par email ont été désactivés sur votre compte netBS.
+{%- elseif notice == 'backup_regenerated' -%}
+De nouveaux codes de secours ont été générés pour votre compte netBS ; les anciens ne fonctionnent plus.
+{%- elseif notice == 'admin_reset' -%}
+Un administrateur a réinitialisé la validation en deux étapes de votre compte netBS : elle est désactivée.
+{%- elseif notice == 'email_changed' -%}
+L'adresse email de votre compte netBS a été modifiée. Cette adresse-ci n'est plus utilisée.
+{%- endif -%}
