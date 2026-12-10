@@ -64,7 +64,6 @@ final class SecurityMailer implements AuthCodeMailerInterface
         if (!isset(self::SUBJECTS[$notice])) {
             throw new \InvalidArgumentException(sprintf('Unknown security notice "%s".', $notice));
         }
-        // Only an email change goes elsewhere: to the old address.
         // Only these go to the previous account address (the email just changed); the rest
         // always go to the current account address.
         $to = \in_array($notice, [self::EMAIL_CHANGED, self::ADMIN_RESET], true) ? $toAddress : null;

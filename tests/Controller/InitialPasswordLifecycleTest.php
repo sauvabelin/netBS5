@@ -73,7 +73,7 @@ final class InitialPasswordLifecycleTest extends WebTestCase
         $this->persistUser($this->client, 'initialpw-self', null, self::INITIAL_PASSWORD, ['ROLE_USER']);
         $this->passwordLogin($this->client, 'initialpw-self', self::INITIAL_PASSWORD);
 
-        $crawler = $this->client->request('GET', '/netBS/secure/user/my-account');
+        $crawler = $this->client->request('GET', '/netBS/secure/user/my-account/mot-de-passe');
         $this->assertResponseIsSuccessful();
         $form = $crawler->filter('form[name="change_password"]')->form();
         $form['change_password[old_password]']         = self::INITIAL_PASSWORD;

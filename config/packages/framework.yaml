@@ -50,6 +50,11 @@ framework:
             policy: 'sliding_window'
             limit: 5
             interval: '15 minutes'
+        # Codes typed while enabling a 2FA method on "Mon compte", per user (AccountController).
+        two_factor_enroll:
+            policy: 'sliding_window'
+            limit: 5
+            interval: '15 minutes'
 
 when@test:
     framework:

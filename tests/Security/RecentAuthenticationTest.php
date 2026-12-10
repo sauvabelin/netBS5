@@ -16,6 +16,7 @@ final class RecentAuthenticationTest extends WebTestCase
     private const ACCOUNT_PAGE = '/netBS/secure/user/my-account';
     private const CONFIRM_PAGE = '/netBS/secure/user/my-account/confirmer';
     private const GUARDED = '/netBS/secure/user/my-account/navigateurs/revoquer';
+    private const GUARDED_PAGE = '/netBS/secure/user/my-account/mot-de-passe';
 
     public function test_remember_me_session_must_confirm(): void
     {
@@ -32,9 +33,9 @@ final class RecentAuthenticationTest extends WebTestCase
         $client->submit($form);
         $this->assertNotNull($client->getCookieJar()->get('REMEMBERME', '/netBS'));
 
-        // A fresh password login is recent: the guarded action goes through.
-        $this->submitRevokeForm($client);
-        $this->assertResponseRedirects(self::ACCOUNT_PAGE);
+        // A fresh password login is recent: a guarded page opens without asking again.
+        $client->request('GET', self::GUARDED_PAGE);
+        $this->assertResponseIsSuccessful();
 
         // Browser restarted: only the remember-me cookie is left.
         $this->dropSessionCookie($client);
@@ -63,12 +64,6 @@ final class RecentAuthenticationTest extends WebTestCase
 
             $this->assertResponseRedirects(self::ACCOUNT_PAGE, null, $target);
         }
-    }
-
-    private function submitRevokeForm(KernelBrowser $client): void
-    {
-        $crawler = $client->request('GET', self::ACCOUNT_PAGE);
-        $client->submit($crawler->filter('form[action="' . self::GUARDED . '"]')->form());
     }
 
     private function dropSessionCookie(KernelBrowser $client): void

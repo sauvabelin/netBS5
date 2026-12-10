@@ -109,6 +109,12 @@ trait UserFactoryTrait
 
     protected function totpCode(string $secret): string
     {
+        // Prod leeway is 0: don't hand out a code that expires mid-request.
+        $left = 30 - (time() % 30);
+        if ($left < 3) {
+            sleep($left + 1);
+        }
+
         return TOTP::createFromSecret($secret)->now();
     }
 

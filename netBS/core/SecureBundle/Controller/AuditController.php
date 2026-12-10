@@ -11,6 +11,7 @@ use NetBS\SecureBundle\Form\AuditPickType;
 use NetBS\SecureBundle\Mapping\BaseUser;
 use NetBS\SecureBundle\Service\AccessAuditService;
 use NetBS\SecureBundle\Service\SecureConfig;
+use NetBS\SecureBundle\TwoFactor\TwoFactorStatus;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -25,6 +26,7 @@ final class AuditController extends AbstractController
         private readonly EntityManagerInterface $em,
         private readonly SecureConfig $secureConfig,
         private readonly FichierConfig $fichierConfig,
+        private readonly TwoFactorStatus $twoFactor,
     ) {}
 
     #[Route('/utilisateurs/audit', name: 'netbs.secure.audit.index')]
@@ -62,8 +64,9 @@ final class AuditController extends AbstractController
         }
 
         return $this->render('@NetBSSecure/audit/user_detail.html.twig', [
-            'report'          => $this->audit->auditUser($user),
-            'sensitive_roles' => AccessAuditService::SENSITIVE_ROLES,
+            'report'             => $this->audit->auditUser($user),
+            'sensitive_roles'    => AccessAuditService::SENSITIVE_ROLES,
+            'two_factor_methods' => $this->twoFactor->methods($user),
         ]);
     }
 

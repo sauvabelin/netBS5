@@ -8,6 +8,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use NetBS\SecureBundle\Mapping\BaseUser;
 use Psr\Log\LoggerInterface;
 use Scheb\TwoFactorBundle\Security\TwoFactor\Provider\Email\Generator\CodeGeneratorInterface;
+use Scheb\TwoFactorBundle\Security\Authentication\Exception\ReusedTwoFactorCodeException;
 use Scheb\TwoFactorBundle\Security\TwoFactor\Provider\Totp\TotpAuthenticatorInterface;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -56,7 +57,12 @@ final class TwoFactorManager
         if ($user->getTotpAuthenticationConfiguration() === null || $user->isTotpAuthenticationEnabled()) {
             return false;
         }
-        if (!$this->totp->checkCode($user, $code)) {
+        try {
+            if (!$this->totp->checkCode($user, $code)) {
+                return false;
+            }
+        } catch (ReusedTwoFactorCodeException) {
+            // The code-reuse cache saw this code already: same as a wrong code.
             return false;
         }
 

@@ -101,7 +101,7 @@ security:
     access_control:
         # A half-logged-in session (password done, code pending) may only log out or reach the code step.
         - { path: ^/netBS/secure/logout, roles: PUBLIC_ACCESS }
-        - { path: ^/netBS/secure/2fa, roles: IS_AUTHENTICATED_2FA_IN_PROGRESS }
+        - { path: ^/netBS/secure/2fa(/check)?$, roles: IS_AUTHENTICATED_2FA_IN_PROGRESS }
         - { path: ^/api/v1/netBS/gettoken, roles: PUBLIC_ACCESS }
         - { path: ^/api/v1/netBS/galerie, roles: IS_AUTHENTICATED_FULLY }
         - { path: ^/api/v1/netBS, allow_if: "false" }

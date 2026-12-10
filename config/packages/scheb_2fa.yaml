@@ -6,6 +6,11 @@ scheb_two_factor:
         - Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken
         - Symfony\Component\Security\Http\Authenticator\Token\PostAuthenticationToken
 
+    # A TOTP/email code is single-use inside its validity window (scheb throws
+    # ReusedTwoFactorCodeException). Must persist across requests: cache.app (filesystem in prod).
+    code_reuse_cache: cache.app
+    code_reuse_cache_duration: 90
+
     # RFC 6238, SHA1 / 6 digits / 30 s (BaseUser::getTotpAuthenticationConfiguration()).
     # No server_name: the app's entry is labelled "netBS Sauvabelin: <login>".
     totp:

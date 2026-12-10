@@ -22,9 +22,9 @@ class PasswordChangeTimestampTest extends WebTestCase
     {
         $client = static::createClient();
         $user = $this->persistUser($client, 'pwchange-self', plainPassword: self::OLD_PASSWORD, roles: ['ROLE_USER']);
-        $client->loginUser($user, "netbs");
+        $this->passwordLogin($client, 'pwchange-self', self::OLD_PASSWORD);
 
-        $crawler = $client->request('GET', '/netBS/secure/user/my-account');
+        $crawler = $client->request('GET', '/netBS/secure/user/my-account/mot-de-passe');
         $this->assertResponseIsSuccessful();
 
         $form = $crawler->filter('form[name="change_password"]')->form();
@@ -67,9 +67,9 @@ class PasswordChangeTimestampTest extends WebTestCase
     {
         $client = static::createClient();
         $user = $this->persistUser($client, 'pwchange-wrongcurrent', plainPassword: self::OLD_PASSWORD, roles: ['ROLE_USER']);
-        $client->loginUser($user, "netbs");
+        $this->passwordLogin($client, 'pwchange-wrongcurrent', self::OLD_PASSWORD);
 
-        $crawler = $client->request('GET', '/netBS/secure/user/my-account');
+        $crawler = $client->request('GET', '/netBS/secure/user/my-account/mot-de-passe');
         $this->assertResponseIsSuccessful();
 
         $form = $crawler->filter('form[name="change_password"]')->form();

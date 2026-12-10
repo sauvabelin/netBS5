@@ -1,0 +1,165 @@
+{% extends '@NetBSCore/layout/backend.layout.twig' %}
+
+{% block main %}
+<div class="container-fluid">
+
+    {% include '@NetBSCore/includes/header.include.twig' with { header: 'Mon compte' } %}
+
+    {% set card = { subtitle: null, titleUrl: null, borderColor: null, backgroundColor: null, divider: true, table: false } %}
+
+    <div class="row">
+        <div class="col-12 col-lg-5">
+
+            {% set body %}
+                <div class="row">
+                    <div class="col-sm-6 mb-2">
+                        <div class="text-muted small">Nom d'utilisateur</div>
+                        <div>{{ user.loginUsername }}</div>
+                    </div>
+                    <div class="col-sm-6 mb-2">
+                        <div class="text-muted small">Membre lié</div>
+                        <div>{{ user.membre ?: 'Aucun' }}</div>
+                    </div>
+                </div>
+            {% endset %}
+            <div class="mb-3">{% include '@NetBSCore/block/card.block.twig' with card|merge({ title: 'Profil', body: body }) only %}</div>
+
+            {% set body %}
+                <p class="text-muted">Sert à réinitialiser le mot de passe et à recevoir les codes de connexion.</p>
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                    <div>
+                        {% if user.email %}
+                            {{ user.email }}
+                            {% if user.emailVerified %}
+                                <span class="badge bg-success">vérifiée</span>
+                            {% else %}
+                                <span class="badge bg-secondary">non vérifiée</span>
+                            {% endif %}
+                        {% else %}
+                            <span class="text-muted">Aucune adresse</span>
+                        {% endif %}
+                        {% if user.pendingEmail %}
+                            <div class="small text-muted">En attente de confirmation&nbsp;: {{ user.pendingEmail }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="d-flex gap-2">
+                        {% if user.email and not user.emailVerified %}
+                            <form method="post" action="{{ path('netbs.secure.account.email_send_verification') }}">
+                                <input type="hidden" name="_token" value="{{ csrf_token('email_send_verification') }}">
+                                <button type="submit" class="btn btn-outline-primary btn-sm">Vérifier</button>
+                            </form>
+                        {% endif %}
+                        <a href="{{ path('netbs.secure.account.email_edit') }}" class="btn btn-outline-secondary btn-sm">Modifier</a>
+                    </div>
+                </div>
+            {% endset %}
+            <div class="mb-3">{% include '@NetBSCore/block/card.block.twig' with card|merge({ title: 'Adresse email', body: body }) only %}</div>
+
+            {% set body %}
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                    <div>
+                        {% if user.passwordChangedAt %}
+                            Modifié le {{ user.passwordChangedAt|date(date_format) }}
+                        {% else %}
+                            <span class="text-muted">Jamais modifié depuis netBS</span>
+                        {% endif %}
+                    </div>
+                    <a href="{{ path('netbs.secure.account.password') }}" class="btn btn-outline-secondary btn-sm">Changer le mot de passe</a>
+                </div>
+            {% endset %}
+            <div class="mb-3">{% include '@NetBSCore/block/card.block.twig' with card|merge({ title: 'Mot de passe', body: body }) only %}</div>
+
+        </div>
+        <div class="col-12 col-lg-7">
+
+            {% set body %}
+                <p class="text-muted">
+                    En plus du mot de passe, un code est demandé à la connexion.
+                    Un mot de passe volé ne suffit alors plus.
+                </p>
+
+                <div class="list-group list-group-flush">
+                    <div class="list-group-item px-0 d-flex flex-wrap align-items-center justify-content-between gap-2">
+                        <div>
+                            Application d'authentification <span class="badge bg-info">Recommandé</span>
+                            <div class="small text-muted">Un code à 6 chiffres affiché par une application (Google Authenticator, Aegis, 1Password…).</div>
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            {% if totp_enabled %}
+                                <span class="badge bg-success">Activée</span>
+                                <form method="post" action="{{ path('netbs.secure.account.totp_disable') }}"
+                                      data-turbo-confirm="Désactiver l'application d'authentification ?{% if not email_enabled %} C'est votre seule méthode : les codes de secours seront supprimés.{% endif %}">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('totp_disable') }}">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm">Désactiver</button>
+                                </form>
+                            {% else %}
+                                <span class="badge bg-secondary">Désactivée</span>
+                                <a href="{{ path('netbs.secure.account.totp_enroll') }}" class="btn btn-primary btn-sm">Activer</a>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="list-group-item px-0 d-flex flex-wrap align-items-center justify-content-between gap-2">
+                        <div>
+                            Code par email
+                            <div class="small text-muted">Un code envoyé à l'adresse email du compte.</div>
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            {% if email_enabled %}
+                                <span class="badge bg-success">Activée</span>
+                                <form method="post" action="{{ path('netbs.secure.account.email_disable') }}"
+                                      data-turbo-confirm="Désactiver les codes par email ?{% if not totp_enabled %} C'est votre seule méthode : les codes de secours seront supprimés.{% endif %}">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('email_disable') }}">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm">Désactiver</button>
+                                </form>
+                            {% else %}
+                                <span class="badge bg-secondary">Désactivée</span>
+                                {% if user.emailVerified %}
+                                    <a href="{{ path('netbs.secure.account.email_enroll') }}" class="btn btn-primary btn-sm">Activer</a>
+                                {% else %}
+                                    <button type="button" class="btn btn-primary btn-sm" disabled>Activer</button>
+                                {% endif %}
+                            {% endif %}
+                        </div>
+                        {% if not email_enabled and not user.emailVerified %}
+                            <div class="small text-muted w-100">Vérifiez d'abord l'adresse email du compte.</div>
+                        {% endif %}
+                    </div>
+
+                    {% if active %}
+                        <div class="list-group-item px-0 d-flex flex-wrap align-items-center justify-content-between gap-2">
+                            <div>
+                                Codes de secours
+                                <div class="small text-muted">À utiliser si vous n'avez plus accès à vos méthodes. Chaque code ne sert qu'une fois.</div>
+                            </div>
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="{{ remaining_codes < 3 ? 'text-danger' : '' }}">{{ remaining_codes }} sur 10 restants</span>
+                                <form method="post" action="{{ path('netbs.secure.account.backup_codes') }}"
+                                      data-turbo-confirm="Générer de nouveaux codes ? Les anciens ne fonctionneront plus.">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('backup_codes_regenerate') }}">
+                                    <input type="hidden" name="action" value="regenerer">
+                                    <button type="submit" class="btn btn-outline-secondary btn-sm">Régénérer</button>
+                                </form>
+                            </div>
+                        </div>
+
+                        <div class="list-group-item px-0 d-flex flex-wrap align-items-center justify-content-between gap-2">
+                            <div>
+                                Navigateurs de confiance
+                                <div class="small text-muted">Navigateurs où vous avez coché « Faire confiance à ce navigateur » ; ils ne demandent pas de code pendant 30 jours.</div>
+                            </div>
+                            <form method="post" action="{{ path('netbs.secure.account.revoke_trusted') }}"
+                                  data-turbo-confirm="Révoquer tous les navigateurs de confiance ? Un code sera de nouveau demandé partout.">
+                                <input type="hidden" name="_token" value="{{ csrf_token('revoke_trusted') }}">
+                                <button type="submit" class="btn btn-outline-secondary btn-sm">Tout révoquer</button>
+                            </form>
+                        </div>
+                    {% endif %}
+                </div>
+            {% endset %}
+            <div class="mb-3">{% include '@NetBSCore/block/card.block.twig' with card|merge({ title: 'Validation en deux étapes', body: body }) only %}</div>
+
+        </div>
+    </div>
+</div>
+{% endblock %}
