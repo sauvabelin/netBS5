@@ -52,7 +52,7 @@ security:
                 check_path: netbs.secure.login.login
                 default_target_path: oidc_login
             # Same code step as netbs: a half-logged-in token reaching /oidc-* is sent there.
-            two_factor:
+            two_factor: &two_factor
                 provider: database
                 auth_form_path: netbs.secure.two_factor.form
                 check_path: netbs.secure.two_factor.check
@@ -78,14 +78,8 @@ security:
             # Optional second factor (scheb/2fa, config/packages/scheb_2fa.yaml). The remember-me
             # cookie is only issued once the code step completes.
             two_factor:
-                provider: database
-                auth_form_path: netbs.secure.two_factor.form
-                check_path: netbs.secure.two_factor.check
-                enable_csrf: true
-                csrf_token_id: two_factor_netbs
-                trusted_parameter_name: _trusted
+                <<: *two_factor
                 default_target_path: netbs.core.home.dashboard
-                success_handler: NetBS\AuthBundle\Security\OidcAwareLoginSuccessHandler
             # Per username + IP (and 5x that per IP alone); a successful login resets the count.
             login_throttling:
                 max_attempts: 5

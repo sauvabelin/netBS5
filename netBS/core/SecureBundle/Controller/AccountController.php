@@ -23,6 +23,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\RateLimiter\RateLimiterFactory;
 use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
 /**
  * "Mon compte": an overview of the account's security, and one small flow per action.
@@ -52,12 +53,11 @@ class AccountController extends AbstractController
     ) {}
 
     #[Route('/user/my-account', name: RecentAuthentication::ACCOUNT_ROUTE, methods: ['GET'])]
-    public function overview(Request $request): Response
+    public function overview(Request $request, #[CurrentUser] BaseUser $user): Response
     {
         if ($request->getSession()->has(self::BACKUP_CODES_PENDING)) {
             return $this->redirectToRoute(self::BACKUP_ROUTE);
         }
-        $user = $this->currentUser();
 
         return $this->render('@NetBSSecure/account/overview.html.twig', [
             'user' => $user,
@@ -74,11 +74,11 @@ class AccountController extends AbstractController
         UserManager $manager,
         EventDispatcherInterface $dispatcher,
         UserPasswordHasherInterface $hasher,
+        #[CurrentUser] BaseUser $user,
     ): Response {
         if ($redirect = $this->recent->requireRecent($request)) {
             return $redirect;
         }
-        $user = $this->currentUser();
         $changePassword = new ChangePassword();
         $form = $this->createForm(ChangePasswordType::class, $changePassword);
         $form->handleRequest($request);
@@ -100,17 +100,16 @@ class AccountController extends AbstractController
 
         return $this->render('@NetBSSecure/account/password.html.twig', [
             'form' => $form->createView(),
-            'username' => $user->getLoginUsername() ?? $user->getUserIdentifier(),
+            'username' => $user->getDisplayUsername(),
         ], new Response('', $form->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
     }
 
     #[Route('/user/my-account/2fa/application', name: 'netbs.secure.account.totp_enroll', methods: ['GET', 'POST'])]
-    public function enrollTotp(Request $request): Response
+    public function enrollTotp(Request $request, #[CurrentUser] BaseUser $user): Response
     {
         if ($redirect = $this->recent->requireRecent($request)) {
             return $redirect;
         }
-        $user = $this->currentUser();
         if ($user->isTotpAuthenticationEnabled()) {
             $this->addFlash('info', "L'application d'authentification est déjà activée.");
 
@@ -150,12 +149,11 @@ class AccountController extends AbstractController
     }
 
     #[Route('/user/my-account/2fa/email', name: 'netbs.secure.account.email_enroll', methods: ['GET', 'POST'])]
-    public function enrollEmail(Request $request): Response
+    public function enrollEmail(Request $request, #[CurrentUser] BaseUser $user): Response
     {
         if ($redirect = $this->recent->requireRecent($request)) {
             return $redirect;
         }
-        $user = $this->currentUser();
         if ($user->isEmailAuthEnabled()) {
             $this->addFlash('info', 'Les codes par email sont déjà activés.');
 
@@ -197,10 +195,9 @@ class AccountController extends AbstractController
     }
 
     #[Route('/user/my-account/2fa/codes-de-secours', name: self::BACKUP_ROUTE, methods: ['GET', 'POST'])]
-    public function backupCodes(Request $request): Response
+    public function backupCodes(Request $request, #[CurrentUser] BaseUser $user): Response
     {
         $session = $request->getSession();
-        $user = $this->currentUser();
 
         if ($request->isMethod('POST') && $request->request->get('action') === 'regenerer') {
             if ($redirect = $this->recent->requireRecent($request)) {
@@ -241,7 +238,7 @@ class AccountController extends AbstractController
             }
         } elseif ($request->query->has('telecharger')) {
             $response = new Response(
-                "Codes de secours netBS — " . ($user->getLoginUsername() ?? $user->getUserIdentifier()) . "\n"
+                "Codes de secours netBS — " . $user->getDisplayUsername() . "\n"
                 . "Chaque code ne peut servir qu'une fois.\n\n"
                 . implode("\n", $codes) . "\n",
             );
@@ -262,24 +259,24 @@ class AccountController extends AbstractController
     }
 
     #[Route('/user/my-account/2fa/application/desactiver', name: 'netbs.secure.account.totp_disable', methods: ['POST'])]
-    public function disableTotp(Request $request): Response
+    public function disableTotp(Request $request, #[CurrentUser] BaseUser $user): Response
     {
         if ($response = $this->guardPost($request, 'totp_disable')) {
             return $response;
         }
-        $this->twoFactor->disableTotp($this->currentUser());
+        $this->twoFactor->disableTotp($user);
         $this->addFlash('success', "L'application d'authentification est désactivée.");
 
         return $this->redirectToRoute(RecentAuthentication::ACCOUNT_ROUTE);
     }
 
     #[Route('/user/my-account/2fa/email/desactiver', name: 'netbs.secure.account.email_disable', methods: ['POST'])]
-    public function disableEmail(Request $request): Response
+    public function disableEmail(Request $request, #[CurrentUser] BaseUser $user): Response
     {
         if ($response = $this->guardPost($request, 'email_disable')) {
             return $response;
         }
-        $this->twoFactor->disableEmail($this->currentUser());
+        $this->twoFactor->disableEmail($user);
         $this->addFlash('success', 'Les codes par email sont désactivés.');
 
         return $this->redirectToRoute(RecentAuthentication::ACCOUNT_ROUTE);
@@ -291,8 +288,8 @@ class AccountController extends AbstractController
         UserPasswordHasherInterface $hasher,
         #[Autowire(service: 'limiter.password_confirm')]
         RateLimiterFactory $limiter,
+        #[CurrentUser] BaseUser $user,
     ): Response {
-        $user = $this->currentUser();
         $error = null;
 
         if ($request->isMethod('POST')) {
@@ -312,17 +309,17 @@ class AccountController extends AbstractController
 
         return $this->render('@NetBSSecure/account/confirm_password.html.twig', [
             'error' => $error,
-            'username' => $user->getLoginUsername() ?? $user->getUserIdentifier(),
+            'username' => $user->getDisplayUsername(),
         ], new Response('', $error !== null ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
     }
 
     #[Route('/user/my-account/navigateurs/revoquer', name: 'netbs.secure.account.revoke_trusted', methods: ['POST'])]
-    public function revokeTrustedBrowsers(Request $request): Response
+    public function revokeTrustedBrowsers(Request $request, #[CurrentUser] BaseUser $user): Response
     {
         if ($response = $this->guardPost($request, 'revoke_trusted')) {
             return $response;
         }
-        $this->twoFactor->revokeTrustedBrowsers($this->currentUser());
+        $this->twoFactor->revokeTrustedBrowsers($user);
         $this->addFlash('success', 'Les navigateurs de confiance ont été révoqués.');
 
         return $this->redirectToRoute(RecentAuthentication::ACCOUNT_ROUTE);
@@ -376,13 +373,4 @@ class AccountController extends AbstractController
         return false;
     }
 
-    private function currentUser(): BaseUser
-    {
-        $user = $this->getUser();
-        if (!$user instanceof BaseUser) {
-            throw $this->createAccessDeniedException();
-        }
-
-        return $user;
-    }
 }

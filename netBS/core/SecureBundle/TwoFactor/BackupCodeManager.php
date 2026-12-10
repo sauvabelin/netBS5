@@ -22,10 +22,20 @@ final class BackupCodeManager implements BackupCodeManagerInterface
     /** 5 random bytes = 8 base32 characters (40 bits). */
     private const PATTERN = '/^[a-z2-7]{8}$/';
 
+    /**
+     * scheb calls isBackupCode() then invalidateBackupCode() with the same code: remember
+     * the match so the (deliberately slow) hashes are only verified once.
+     *
+     * @var \WeakMap<BaseUser, array{code: string, hashes: string[], index: int|null}>
+     */
+    private \WeakMap $lastMatch;
+
     public function __construct(
         private readonly PasswordHasherFactoryInterface $hasherFactory,
         private readonly EntityManagerInterface $em,
-    ) {}
+    ) {
+        $this->lastMatch = new \WeakMap();
+    }
 
     public function isBackupCode(object $user, string $code): bool
     {
@@ -78,14 +88,24 @@ final class BackupCodeManager implements BackupCodeManagerInterface
             return null;
         }
 
-        $hasher = $this->hasher();
-        foreach ($user->getBackupCodeHashes() as $index => $hash) {
-            if ($hasher->verify($hash, $normalized)) {
-                return $index;
-            }
+        $hashes = $user->getBackupCodeHashes();
+        $last = $this->lastMatch[$user] ?? null;
+        // Reused only while the user's codes are exactly those that were checked.
+        if ($last !== null && $last['code'] === $normalized && $last['hashes'] === $hashes) {
+            return $last['index'];
         }
 
-        return null;
+        $match = null;
+        $hasher = $this->hasher();
+        foreach ($hashes as $index => $hash) {
+            if ($hasher->verify($hash, $normalized)) {
+                $match = $index;
+                break;
+            }
+        }
+        $this->lastMatch[$user] = ['code' => $normalized, 'hashes' => $hashes, 'index' => $match];
+
+        return $match;
     }
 
     private function hasher(): PasswordHasherInterface

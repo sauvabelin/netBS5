@@ -17,6 +17,7 @@ use Symfony\Component\Form\FormError;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Validator\Constraints as Assert;
 use SymfonyCasts\Bundle\VerifyEmail\Exception\VerifyEmailExceptionInterface;
 use SymfonyCasts\Bundle\VerifyEmail\VerifyEmailHelperInterface;
@@ -38,12 +39,11 @@ class EmailVerificationController extends AbstractController
     ) {}
 
     #[Route('/user/my-account/email', name: 'netbs.secure.account.email_edit', methods: ['GET', 'POST'])]
-    public function edit(Request $request, RecentAuthentication $recent, UserManager $users): Response
+    public function edit(Request $request, RecentAuthentication $recent, UserManager $users, #[CurrentUser] BaseUser $user): Response
     {
         if ($redirect = $recent->requireRecent($request)) {
             return $redirect;
         }
-        $user = $this->currentUser();
 
         $form = $this->container->get('form.factory')->createNamedBuilder('account_email')
             ->add('email', EmailType::class, [
@@ -79,9 +79,8 @@ class EmailVerificationController extends AbstractController
 
     /** Mails a verification link to the current, not yet verified, account address. */
     #[Route('/user/my-account/email/verifier', name: 'netbs.secure.account.email_send_verification', methods: ['POST'])]
-    public function sendVerification(Request $request): Response
+    public function sendVerification(Request $request, #[CurrentUser] BaseUser $user): Response
     {
-        $user = $this->currentUser();
 
         if (!$this->isCsrfTokenValid('email_send_verification', (string) $request->request->get('_token'))) {
             $this->addFlash('danger', 'Le formulaire a expiré, veuillez réessayer.');
@@ -99,9 +98,8 @@ class EmailVerificationController extends AbstractController
 
     /** The link from the mail; only works for the logged-in account it was sent for. */
     #[Route('/user/my-account/email/confirmer', name: self::VERIFY_ROUTE, methods: ['GET'])]
-    public function verify(Request $request, UserManager $users): Response
+    public function verify(Request $request, UserManager $users, #[CurrentUser] BaseUser $user): Response
     {
-        $user = $this->currentUser();
         $address = $request->query->getString('a');
         $isPending = $address !== '' && $address === $user->getPendingEmail();
         $isCurrent = $address !== '' && $address === $user->getEmail();
@@ -160,13 +158,4 @@ class EmailVerificationController extends AbstractController
         return $this->redirectToRoute(RecentAuthentication::ACCOUNT_ROUTE);
     }
 
-    private function currentUser(): BaseUser
-    {
-        $user = $this->getUser();
-        if (!$user instanceof BaseUser) {
-            throw $this->createAccessDeniedException();
-        }
-
-        return $user;
-    }
 }

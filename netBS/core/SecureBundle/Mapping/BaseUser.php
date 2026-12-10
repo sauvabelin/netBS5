@@ -35,7 +35,6 @@ class BaseUser implements
 {
     use SoftDeleteableEntity;
 
-    /** Fields a non-admin may change on their own account through XEditable. */
     /** Account fields a non-admin may change inline (x-editable). The email has its own verified flow. */
     public const SELF_EDITABLE_FIELDS = [];
 
@@ -219,6 +218,12 @@ class BaseUser implements
     public function getLoginUsername(): ?string
     {
         return $this->username;
+    }
+
+    /** The login username, falling back to the identifier when a subclass has none. */
+    public function getDisplayUsername(): string
+    {
+        return $this->getLoginUsername() ?? $this->getUserIdentifier();
     }
 
     /**

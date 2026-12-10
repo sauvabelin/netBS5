@@ -1,40 +1,35 @@
-{% extends '@NetBSCore/layout/backend.layout.twig' %}
+{% extends '@NetBSSecure/account/_page.html.twig' %}
 
-{% block main %}
-<div class="container" style="max-width:560px;">
-    <div class="card mt-4">
-        <div class="card-body">
-            <h1 class="h4">Vos codes de secours</h1>
-            <p class="text-muted">
-                Si vous perdez votre téléphone ou l'accès à votre email, ces codes vous permettent de
-                vous connecter. Chaque code ne sert qu'une fois. Gardez-les en lieu sûr&nbsp;: ils ne
-                seront plus affichés.
-            </p>
+{% block page_title %}Vos codes de secours{% endblock %}
 
-            <div class="row row-cols-2 g-2 my-3 font-monospace fs-5 text-center">
-                {% for code in codes %}
-                    <div class="col"><div class="border rounded py-1">{{ code }}</div></div>
-                {% endfor %}
-            </div>
+{% block page_body %}
+    <p class="text-muted">
+        Si vous perdez votre téléphone ou l'accès à votre email, ces codes vous permettent de
+        vous connecter. Chaque code ne sert qu'une fois. Gardez-les en lieu sûr&nbsp;: ils ne
+        seront plus affichés.
+    </p>
 
-            <div class="d-flex gap-2 mb-4 d-print-none">
-                <a href="{{ path('netbs.secure.account.backup_codes', { telecharger: 1 }) }}" class="btn btn-outline-secondary" data-turbo="false" download>Télécharger</a>
-                <button type="button" class="btn btn-outline-secondary" data-controller="print" data-action="print#print">Imprimer</button>
-            </div>
-
-            {% if error %}
-                <div class="alert alert-danger d-print-none">{{ error }}</div>
-            {% endif %}
-
-            <form method="post" action="{{ path('netbs.secure.account.backup_codes') }}" data-turbo="false" class="d-print-none">
-                <input type="hidden" name="_token" value="{{ csrf_token('backup_codes_ack') }}">
-                <div class="form-check mb-3">
-                    <input type="checkbox" id="backup-codes-saved" name="enregistre" value="1" class="form-check-input" required>
-                    <label for="backup-codes-saved" class="form-check-label">J'ai enregistré ces codes</label>
-                </div>
-                <button type="submit" class="btn btn-primary">Terminer</button>
-            </form>
-        </div>
+    <div class="row row-cols-2 g-2 my-3 font-monospace fs-5 text-center">
+        {% for code in codes %}
+            <div class="col"><div class="border rounded py-1">{{ code }}</div></div>
+        {% endfor %}
     </div>
-</div>
+
+    <div class="d-flex gap-2 mb-4 d-print-none">
+        <a href="{{ path('netbs.secure.account.backup_codes', { telecharger: 1 }) }}" class="btn btn-outline-secondary" data-turbo="false" download>Télécharger</a>
+        <button type="button" class="btn btn-outline-secondary" data-controller="print" data-action="print#print">Imprimer</button>
+    </div>
+
+    {% if error %}
+        <div class="alert alert-danger d-print-none">{{ error }}</div>
+    {% endif %}
+
+    <form method="post" action="{{ path('netbs.secure.account.backup_codes') }}" data-turbo="false" class="d-print-none">
+        <input type="hidden" name="_token" value="{{ csrf_token('backup_codes_ack') }}">
+        <div class="form-check mb-3">
+            <input type="checkbox" id="backup-codes-saved" name="enregistre" value="1" class="form-check-input" required>
+            <label for="backup-codes-saved" class="form-check-label">J'ai enregistré ces codes</label>
+        </div>
+        <button type="submit" class="btn btn-primary">Terminer</button>
+    </form>
 {% endblock %}

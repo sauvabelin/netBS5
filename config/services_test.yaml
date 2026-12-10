@@ -36,8 +36,3 @@ services:
     NetBS\CoreBundle\Rule\RuleValidator:
         public: true
         autowire: true
-
-    # Fetched directly by TwoFactorManagerTest.
-    NetBS\SecureBundle\TwoFactor\TwoFactorManager:
-        public: true
-        autowire: true

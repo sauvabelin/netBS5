@@ -1,26 +1,21 @@
-{% extends '@NetBSCore/layout/backend.layout.twig' %}
+{% extends '@NetBSSecure/account/_page.html.twig' %}
 
-{% block main %}
-<div class="container" style="max-width:560px;">
-    <div class="card mt-4">
-        <div class="card-body">
-            <h1 class="h4">Changer d'adresse email</h1>
-            <p class="text-muted">
-                Un lien de confirmation sera envoyé à la nouvelle adresse. Elle remplacera
-                {% if user.email %}<strong>{{ user.email }}</strong>{% else %}l'adresse actuelle{% endif %}
-                seulement quand vous ouvrirez ce lien (valable une heure).
-            </p>
-            {% if user.pendingEmail %}
-                <p class="small">En attente de confirmation&nbsp;: {{ user.pendingEmail }}</p>
-            {% endif %}
+{% block page_title %}Changer d'adresse email{% endblock %}
 
-            {{ form_start(form, { attr: { 'data-turbo': 'false' } }) }}
-                {{ form_errors(form) }}
-                {{ form_row(form.email) }}
-                <button type="submit" class="btn btn-primary">Envoyer le lien</button>
-                <a href="{{ path('netbs.secure.user.account_page') }}" class="btn btn-link">Annuler</a>
-            {{ form_end(form) }}
-        </div>
-    </div>
-</div>
+{% block page_body %}
+    <p class="text-muted">
+        Un lien de confirmation sera envoyé à la nouvelle adresse. Elle remplacera
+        {% if user.email %}<strong>{{ user.email }}</strong>{% else %}l'adresse actuelle{% endif %}
+        seulement quand vous ouvrirez ce lien (valable une heure).
+    </p>
+    {% if user.pendingEmail %}
+        <p class="small">En attente de confirmation&nbsp;: {{ user.pendingEmail }}</p>
+    {% endif %}
+
+    {{ form_start(form, { attr: { 'data-turbo': 'false' } }) }}
+        {{ form_errors(form) }}
+        {{ form_row(form.email) }}
+        <button type="submit" class="btn btn-primary">Envoyer le lien</button>
+        <a href="{{ path('netbs.secure.user.account_page') }}" class="btn btn-link">Annuler</a>
+    {{ form_end(form) }}
 {% endblock %}

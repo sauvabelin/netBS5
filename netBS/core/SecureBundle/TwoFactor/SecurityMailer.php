@@ -29,14 +29,15 @@ final class SecurityMailer implements AuthCodeMailerInterface
     public const ADMIN_RESET = 'admin_reset';
     public const EMAIL_CHANGED = 'email_changed';
 
-    private const SUBJECTS = [
-        self::TOTP_ENABLED => "Application d'authentification activée",
-        self::TOTP_DISABLED => "Application d'authentification désactivée",
-        self::EMAIL_ENABLED => 'Codes par email activés',
-        self::EMAIL_DISABLED => 'Codes par email désactivés',
-        self::BACKUP_REGENERATED => 'Nouveaux codes de secours',
-        self::ADMIN_RESET => 'Validation en deux étapes réinitialisée',
-        self::EMAIL_CHANGED => 'Adresse email modifiée',
+    /** Subject, then the sentence the mail says, per notice. */
+    private const NOTICES = [
+        self::TOTP_ENABLED => ["Application d'authentification activée", "L'application d'authentification a été activée sur votre compte netBS."],
+        self::TOTP_DISABLED => ["Application d'authentification désactivée", "L'application d'authentification a été désactivée sur votre compte netBS."],
+        self::EMAIL_ENABLED => ['Codes par email activés', 'Les codes de connexion par email ont été activés sur votre compte netBS.'],
+        self::EMAIL_DISABLED => ['Codes par email désactivés', 'Les codes de connexion par email ont été désactivés sur votre compte netBS.'],
+        self::BACKUP_REGENERATED => ['Nouveaux codes de secours', 'De nouveaux codes de secours ont été générés pour votre compte netBS ; les anciens ne fonctionnent plus.'],
+        self::ADMIN_RESET => ['Validation en deux étapes réinitialisée', 'Un administrateur a réinitialisé la validation en deux étapes de votre compte netBS : elle est désactivée.'],
+        self::EMAIL_CHANGED => ['Adresse email modifiée', "L'adresse email de votre compte netBS a été modifiée. Cette adresse-ci n'est plus utilisée."],
     ];
 
     public function __construct(
@@ -61,14 +62,16 @@ final class SecurityMailer implements AuthCodeMailerInterface
 
     public function sendNotice(BaseUser $user, string $notice, ?string $toAddress = null): void
     {
-        if (!isset(self::SUBJECTS[$notice])) {
+        if (!isset(self::NOTICES[$notice])) {
             throw new \InvalidArgumentException(sprintf('Unknown security notice "%s".', $notice));
         }
         // Only these go to the previous account address (the email just changed); the rest
         // always go to the current account address.
         $to = \in_array($notice, [self::EMAIL_CHANGED, self::ADMIN_RESET], true) ? $toAddress : null;
 
-        $this->send($user, $to, self::SUBJECTS[$notice], 'notice', ['notice' => $notice]);
+        [$subject, $sentence] = self::NOTICES[$notice];
+
+        $this->send($user, $to, $subject, 'notice', ['sentence' => $sentence]);
     }
 
     public function sendVerificationLink(BaseUser $user, string $address, string $signedUrl): void
