@@ -105,6 +105,18 @@ final class DirectorySyncRunnerTest extends KernelTestCase
         self::assertSame([], $this->transport()->getSent());
     }
 
+    public function testTwoFactorOnlyChangeDoesNotQueueASync(): void
+    {
+        $ids = $this->seedPublishedTree();
+        $user = $this->em->find(BSUser::class, $ids['user']);
+
+        $user->setEmailAuthCode('123456');
+        $user->bumpTrustedVersion();
+        $this->em->flush();
+
+        self::assertSame([], $this->transport()->getSent());
+    }
+
     public function testTemporaryPasswordFlagChangeQueuesASync(): void
     {
         // A temporary password takes the user out of every lldap group; choosing a

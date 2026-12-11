@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace NetBS\SecureBundle\EventSubscriber;
 
 use NetBS\SecureBundle\Mapping\BaseUser;
+use Scheb\TwoFactorBundle\Security\Authentication\Token\TwoFactorTokenInterface;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -77,6 +78,12 @@ final class FirstLoginGuard implements EventSubscriberInterface
 
     private function applies(Request $request): bool
     {
+        // 2FA code still pending: the code step comes first (the firewall keeps such a
+        // session away from every other page, the first-login page included).
+        if ($this->security->getToken() instanceof TwoFactorTokenInterface) {
+            return false;
+        }
+
         $user = $this->security->getUser();
 
         return $user instanceof BaseUser

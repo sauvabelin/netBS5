@@ -31,7 +31,7 @@
 
         <h5 class="mb-2">Rôles sensibles</h5>
         <div class="row row-cols-2 row-cols-md-3 row-cols-lg-6 g-2 mb-3">
-            {% for role in sensitive_roles %}
+            {% for role in matrix.roles %}
                 {% set explicit = matrix.counts.explicit[role] ?? 0 %}
                 {% set inherited = matrix.counts.inherited[role] ?? 0 %}
                 {% set has_any = explicit > 0 or inherited > 0 %}

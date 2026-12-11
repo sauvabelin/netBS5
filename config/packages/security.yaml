@@ -1,12 +1,13 @@
 security:
     password_hashers:
-        App\Entity\BSUser:
-            algorithm: sha512
-            iterations: 5000
+        legacy_sha512: { algorithm: sha512, iterations: 5000, encode_as_base64: true }
+        App\Entity\BSUser: { algorithm: bcrypt, cost: 12, migrate_from: [legacy_sha512] }
+        # 2FA backup codes (NetBS\SecureBundle\TwoFactor\BackupCodeManager); 40 random bits each.
+        backup_code: { algorithm: bcrypt, cost: 10 }
 
     providers:
         database:
-            # The permanent username, carried by JWTs, remember-me and switch_user.
+            # The permanent username, carried by JWTs and remember-me.
             id: App\Security\BSUserProvider
         login_username:
             # The name typed at sign-in; the permanent username never signs in.
@@ -22,6 +23,9 @@ security:
             stateless: true
             provider: database
             user_checker: NetBS\SecureBundle\Security\ActiveUserChecker
+            login_throttling:
+                max_attempts: 5
+                interval: '15 minutes'
             json_login:
                 provider: login_username
                 check_path: /api/v1/netBS/gettoken
@@ -47,6 +51,16 @@ security:
                 login_path: netbs.secure.login.login
                 check_path: netbs.secure.login.login
                 default_target_path: oidc_login
+            # Same code step as netbs: a half-logged-in token reaching /oidc-* is sent there.
+            two_factor: &two_factor
+                provider: database
+                auth_form_path: netbs.secure.two_factor.form
+                check_path: netbs.secure.two_factor.check
+                enable_csrf: true
+                csrf_token_id: two_factor_netbs
+                trusted_parameter_name: _trusted
+                default_target_path: oidc_login
+                success_handler: NetBS\AuthBundle\Security\OidcAwareLoginSuccessHandler
             logout: false
 
         netbs:
@@ -54,7 +68,6 @@ security:
             context: netbs   # shared with the oidc firewall
             provider: database
             user_checker: NetBS\SecureBundle\Security\ActiveUserChecker
-            switch_user: true
             form_login:
                 provider: login_username
                 login_path: netbs.secure.login.login
@@ -62,6 +75,11 @@ security:
                 default_target_path: netbs.core.home.dashboard
                 enable_csrf: true
                 success_handler: NetBS\AuthBundle\Security\OidcAwareLoginSuccessHandler
+            # Optional second factor (scheb/2fa, config/packages/scheb_2fa.yaml). The remember-me
+            # cookie is only issued once the code step completes.
+            two_factor:
+                <<: *two_factor
+                default_target_path: netbs.core.home.dashboard
             # Per username + IP (and 5x that per IP alone); a successful login resets the count.
             login_throttling:
                 max_attempts: 5
@@ -75,8 +93,12 @@ security:
                 target: netbs.secure.login.login
 
     access_control:
+        # A half-logged-in session (password done, code pending) may only log out or reach the code step.
+        - { path: ^/netBS/secure/logout, roles: PUBLIC_ACCESS }
+        - { path: ^/netBS/secure/2fa(/check)?$, roles: IS_AUTHENTICATED_2FA_IN_PROGRESS }
         - { path: ^/api/v1/netBS/gettoken, roles: PUBLIC_ACCESS }
-        - { path: ^/api/v1/netBS, roles: IS_AUTHENTICATED_FULLY }
+        - { path: ^/api/v1/netBS/galerie, roles: IS_AUTHENTICATED_FULLY }
+        - { path: ^/api/v1/netBS, allow_if: "false" }
         - { path: ^/netBS/secure/login, roles: PUBLIC_ACCESS }
         - { path: ^/netBS/secure/forgot-password, roles: PUBLIC_ACCESS }
         - { path: ^/netBS/secure/reset-password, roles: PUBLIC_ACCESS }
@@ -93,3 +115,9 @@ security:
         # fonction-granted roles, so admins/commandants/QM pass too.
         - { path: ^/netBS/facturation, roles: ROLE_TRESORIER }
         - { path: ^/netBS, roles: [IS_AUTHENTICATED_FULLY, ROLE_USER] }
+
+when@test:
+    security:
+        password_hashers:
+            App\Entity\BSUser: { algorithm: bcrypt, cost: 4, migrate_from: [legacy_sha512] }
+            backup_code: { algorithm: bcrypt, cost: 4 }

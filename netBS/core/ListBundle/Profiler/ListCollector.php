@@ -26,7 +26,7 @@ class ListCollector extends DataCollector
         $this->engine           = $engine;
     }
 
-    public function collect(Request $request, Response $response, \Throwable $exception = null): void
+    public function collect(Request $request, Response $response, ?\Throwable $exception = null): void
     {
         $this->data = [
             'registeredListModels'  => $this->getRegisteredListModels(),

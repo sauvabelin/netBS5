@@ -14,7 +14,7 @@ class Row
      */
     protected $parent;
 
-    public function __construct(Column $parent = null)
+    public function __construct(?Column $parent = null)
     {
         $this->parent   = $parent;
     }

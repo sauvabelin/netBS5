@@ -4,6 +4,7 @@ namespace NetBS\FichierBundle\Exporter;
 
 
 use NetBS\CoreBundle\Exporter\PDFPreviewer;
+use NetBS\CoreBundle\Utils\StrUtil;
 use NetBS\CoreBundle\Model\ConfigurableExporterInterface;
 use NetBS\CoreBundle\Model\ExporterInterface;
 use NetBS\CoreBundle\Utils\Traits\ConfigurableExporterTrait;
@@ -89,7 +90,7 @@ class PDFEtiquettesV2 implements ExporterInterface, ConfigurableExporterInterfac
         if (count($noAdress) > 0 || $config->infoPage) {
             $fpdf->AddPage();
             $fpdf->SetXY($config->horizontalMargin, $config->verticalMargin);
-            $fpdf->MultiCell(200, $config->interligne, utf8_decode(implode("\n", [
+            $fpdf->MultiCell(200, $config->interligne, StrUtil::toLatin1(implode("\n", [
                 "Nombre d'étiquettes : " . count($items),
                 "Nombre d'étiquettes après fusion : " . count($set),
                 "Nombre d'éléments sans adresse: " . count($noAdress),
@@ -98,7 +99,7 @@ class PDFEtiquettesV2 implements ExporterInterface, ConfigurableExporterInterfac
 
             $fpdf->SetTextColor(255,0,0);
             $fpdf->SetXY($config->horizontalMargin, 30);
-            $fpdf->MultiCell(200, $config->interligne, utf8_decode(implode("\n", array_map(function($i) {
+            $fpdf->MultiCell(200, $config->interligne, StrUtil::toLatin1(implode("\n", array_map(function($i) {
                 return $i->__toString();
             }, $noAdress))));
             $fpdf->SetTextColor(0,0,0);
@@ -134,9 +135,9 @@ class PDFEtiquettesV2 implements ExporterInterface, ConfigurableExporterInterfac
             // Print etiquette
             $fpdf->SetDrawColor(0,0,255);
             $fpdf->MultiCell($marginWidth, $config->interligne, implode("\n", [
-                utf8_decode($current->__toString()),
-                utf8_decode($adresse->getRue()),
-                utf8_decode($adresse->getNpa() . " " . $adresse->getLocalite()),
+                StrUtil::toLatin1($current->__toString()),
+                StrUtil::toLatin1($adresse->getRue()),
+                StrUtil::toLatin1($adresse->getNpa() . " " . $adresse->getLocalite()),
             ]), $config->reperes, 'L');
 
             $position++;

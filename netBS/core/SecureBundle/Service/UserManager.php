@@ -110,6 +110,24 @@ class UserManager
         return $username;
     }
 
+    /** Whether another account (soft-deleted ones included: the column stays unique) uses this email. */
+    public function isEmailTakenByAnother(BaseUser $user, string $email): bool {
+
+        $filters    = $this->em->getFilters();
+        $filtered   = $filters->isEnabled('softdeleteable');
+        if ($filtered)
+            $filters->disable('softdeleteable');
+
+        try {
+            $owner = $this->getUserRepo()->findOneBy(['email' => $email]);
+        } finally {
+            if ($filtered)
+                $filters->enable('softdeleteable');
+        }
+
+        return $owner !== null && $owner->getId() !== $user->getId();
+    }
+
     protected function usernameExists(BaseUser $user) {
 
         $result = $this->getUserRepo()->findOneBy(array('username' => $user->getUsername()));

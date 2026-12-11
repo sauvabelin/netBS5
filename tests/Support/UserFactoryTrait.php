@@ -5,6 +5,7 @@ namespace App\Tests\Support;
 use App\Entity\BSUser;
 use Doctrine\ORM\EntityManagerInterface;
 use NetBS\SecureBundle\Entity\Role;
+use OTPHP\TOTP;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
@@ -93,5 +94,41 @@ trait UserFactoryTrait
         $this->assertSame(1, preg_match('#/reset-password/([A-Za-z0-9_\-]+)#', $body, $m), 'email must contain a reset link');
 
         return $m[1];
+    }
+
+    /** Gives $user a confirmed TOTP method; returns the secret. */
+    protected function enableTotp(KernelBrowser $client, BSUser $user): string
+    {
+        $secret = TOTP::generate()->getSecret();
+        $user->setTotpSecret($secret);
+        $user->confirmTotp(new \DateTimeImmutable());
+        $client->getContainer()->get('doctrine.orm.entity_manager')->flush();
+
+        return $secret;
+    }
+
+    protected function totpCode(string $secret): string
+    {
+        // Prod leeway is 0: don't hand out a code that expires mid-request.
+        $left = 30 - (time() % 30);
+        if ($left < 3) {
+            sleep($left + 1);
+        }
+
+        return TOTP::createFromSecret($secret)->now();
+    }
+
+    /** Fills and submits the code form shown at /netBS/secure/2fa. */
+    protected function submitTwoFactorCode(KernelBrowser $client, string $code, bool $trust = false): void
+    {
+        $crawler = $client->request('GET', '/netBS/secure/2fa');
+        $form = $crawler->filter('form')
+            ->reduce(fn ($f) => $f->filter('input[name="_auth_code"]')->count() > 0)
+            ->form();
+        $form['_auth_code'] = $code;
+        if ($trust) {
+            $form['_trusted']->tick();
+        }
+        $client->submit($form);
     }
 }

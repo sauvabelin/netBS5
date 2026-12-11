@@ -94,13 +94,4 @@ final class SecureAdminPagesTest extends WebTestCase
         $this->client->request('GET', '/netBS/secure/user/edit/999999999');
         $this->assertResponseStatusCodeSame(404);
     }
-
-    /** switch_user needs ROLE_ALLOWED_TO_SWITCH, which no role grants today (admins included). */
-    public function test_non_admin_cannot_switch_user(): void
-    {
-        $this->loginAs('ROLE_SG');
-        $this->client->request('GET', '/netBS/secure/user/my-account?_switch_user=secure-admin-target');
-
-        $this->assertResponseStatusCodeSame(403);
-    }
 }

@@ -1,0 +1,86 @@
+{#
+    Login code step, rendered by scheb/2fa's FormController (TOTP and email providers).
+    Variables from scheb: twoFactorProvider, availableTwoFactorProviders, authenticationError,
+    displayTrustedOption, authCodeParameterName, trustedParameterName, isCsrfProtectionEnabled,
+    csrfParameterName, csrfTokenId, checkPathRoute / checkPathUrl, logoutPath.
+    A backup code is accepted by every provider: "?backup=1" only switches the input to text.
+#}
+{% extends '@NetBSAuth/layout/auth.layout.twig' %}
+
+{% block head %}
+    <meta name="turbo-visit-control" content="reload">
+    <meta name="turbo-cache-control" content="no-cache">
+{% endblock %}
+
+{% block title %}Validation en deux étapes{% endblock %}
+
+{% block card_header %}
+    <h5 class="card-title mb-0 py-2">Validation en deux étapes</h5>
+{% endblock %}
+
+{% block card_body %}
+    {% set useBackup = app.request.query.get('backup') == '1' %}
+    {% set checkPath = checkPathRoute ? path(checkPathRoute) : checkPathUrl %}
+
+    <form action="{{ checkPath }}" method="POST" data-turbo="false">
+        {% if isCsrfProtectionEnabled %}
+            <input type="hidden" name="{{ csrfParameterName }}" value="{{ csrf_token(csrfTokenId) }}">
+        {% endif %}
+
+        {% if authenticationError %}
+            <div class="alert alert-danger py-2 small" role="alert">
+                <i class="fas fa-exclamation-circle me-1"></i>Code incorrect ou expiré. Réessaie.
+            </div>
+        {% endif %}
+
+        <p class="small text-muted">
+            {% if useBackup %}
+                Saisis un de tes codes de secours. Chaque code ne fonctionne qu'une fois.
+            {% elseif twoFactorProvider == 'email' %}
+                Un code à 6 chiffres vient d'être envoyé à ton adresse email. Il est valable 10 minutes.
+            {% else %}
+                Saisis le code à 6 chiffres affiché par ton application d'authentification.
+            {% endif %}
+        </p>
+
+        <div class="form-group mb-3">
+            <label for="_auth_code" class="form-label visually-hidden">Code</label>
+            {% if useBackup %}
+                <input id="_auth_code" name="{{ authCodeParameterName }}" type="text"
+                       autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"
+                       required autofocus placeholder="xxxx-xxxx" class="form-control">
+            {% else %}
+                <div data-controller="otp-input" class="mx-auto">
+                    <input id="_auth_code" name="{{ authCodeParameterName }}" type="text"
+                           inputmode="numeric" autocomplete="one-time-code" data-otp-input-target="input"
+                           required autofocus
+                           class="form-control{{ authenticationError ? ' is-invalid' }}">
+                </div>
+            {% endif %}
+        </div>
+
+        {% if displayTrustedOption %}
+            <div class="form-check mb-3">
+                <input type="checkbox" class="form-check-input" id="_trusted" name="{{ trustedParameterName }}" value="1">
+                <label class="form-check-label" for="_trusted">Faire confiance à ce navigateur pendant 30 jours</label>
+            </div>
+        {% endif %}
+
+        <button type="submit" class="btn btn-primary w-100">Valider</button>
+    </form>
+
+    <ul class="list-unstyled small mt-3 mb-0">
+        {% if twoFactorProvider != 'email' and 'email' in availableTwoFactorProviders %}
+            <li><a href="{{ path('netbs.secure.two_factor.form', {preferProvider: 'email'}) }}">Utiliser un code reçu par email</a></li>
+        {% endif %}
+        {% if twoFactorProvider != 'totp' and 'totp' in availableTwoFactorProviders %}
+            <li><a href="{{ path('netbs.secure.two_factor.form', {preferProvider: 'totp'}) }}">Utiliser l'application d'authentification</a></li>
+        {% endif %}
+        {% if useBackup %}
+            <li><a href="{{ path('netbs.secure.two_factor.form') }}">Utiliser un code de connexion</a></li>
+        {% else %}
+            <li><a href="{{ path('netbs.secure.two_factor.form', {backup: 1}) }}">Utiliser un code de secours</a></li>
+        {% endif %}
+        <li><a href="{{ logoutPath ?: path('netbs.secure.login.logout') }}">Annuler et se déconnecter</a></li>
+    </ul>
+{% endblock %}

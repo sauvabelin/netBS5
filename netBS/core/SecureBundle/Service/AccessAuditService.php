@@ -26,23 +26,8 @@ final class AccessAuditService
         private readonly \Doctrine\ORM\EntityManagerInterface $em,
         private readonly \NetBS\SecureBundle\Service\SecureConfig $secureConfig,
         private readonly \NetBS\FichierBundle\Service\FichierConfig $fichierConfig,
+        private readonly \NetBS\SecureBundle\TwoFactor\SensitiveRoles $sensitiveRoles,
     ) {}
-
-    public const SENSITIVE_ROLES = [
-        'ROLE_ADMIN',
-        'ROLE_COMMANDANT',
-        'ROLE_QM',
-        'ROLE_SG',
-        'ROLE_TRESORIER',
-        'ROLE_APMBS',
-        'ROLE_MAILING',
-        'ROLE_READ_EVERYWHERE',
-        'ROLE_CREATE_EVERYWHERE',
-        'ROLE_UPDATE_EVERYWHERE',
-        'ROLE_DELETE_EVERYWHERE',
-        'ROLE_NEXTCLOUD_ADMIN',
-        'ROLE_WIKI_ADMIN',
-    ];
 
     /**
      * Roles that bypass group-scope checks in voters: ROLE_ADMIN
@@ -72,16 +57,17 @@ final class AccessAuditService
      */
     public function buildSensitiveRoleMatrix(): array
     {
+        $sensitive = $this->sensitiveRoles->names();
         $repo = $this->em->getRepository($this->secureConfig->getRoleClass());
         /** @var BaseRole[] $roles */
         $roles = $repo->createQueryBuilder('r')
             ->where('r.role IN (:names)')
-            ->setParameter('names', self::SENSITIVE_ROLES)
+            ->setParameter('names', $sensitive)
             ->getQuery()->getResult();
 
         $byUid     = [];
-        $explicit  = array_fill_keys(self::SENSITIVE_ROLES, 0);
-        $inherited = array_fill_keys(self::SENSITIVE_ROLES, 0);
+        $explicit  = array_fill_keys($sensitive, 0);
+        $inherited = array_fill_keys($sensitive, 0);
 
         foreach ($roles as $role) {
             $name = $role->getRole();
@@ -109,7 +95,7 @@ final class AccessAuditService
         ));
 
         return [
-            'roles'  => self::SENSITIVE_ROLES,
+            'roles'  => $sensitive,
             'rows'   => array_values($byUid),
             'counts' => ['explicit' => $explicit, 'inherited' => $inherited],
         ];
@@ -123,11 +109,12 @@ final class AccessAuditService
             ...$this->autorisationGrants($user),
         ];
 
+        $sensitive = $this->sensitiveRoles->names();
         $sensitiveNames = [];
         $scopeIds = [];
         foreach ($grants as $g) {
             foreach ($g->roles as $r) {
-                if (in_array($r->getRole(), self::SENSITIVE_ROLES, true)) {
+                if (in_array($r->getRole(), $sensitive, true)) {
                     $sensitiveNames[$r->getRole()] = true;
                 }
             }

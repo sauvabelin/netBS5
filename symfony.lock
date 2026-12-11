@@ -177,9 +177,6 @@
     "monolog/monolog": {
         "version": "2.3.5"
     },
-    "namshi/jose": {
-        "version": "7.2.3"
-    },
     "nelmio/cors-bundle": {
         "version": "2.2",
         "recipe": {
@@ -221,6 +218,19 @@
     },
     "psr/log": {
         "version": "2.0.0"
+    },
+    "scheb/2fa-bundle": {
+        "version": "7.16",
+        "recipe": {
+            "repo": "github.com/symfony/recipes",
+            "branch": "main",
+            "version": "6.0",
+            "ref": "1e6f68089146853a790b5da9946fc5974f6fcd49"
+        },
+        "files": [
+            "config/packages/scheb_2fa.yaml",
+            "config/routes/scheb_2fa.yaml"
+        ]
     },
     "setasign/fpdf": {
         "version": "1.8.4"
@@ -496,9 +506,6 @@
     "symfony/polyfill-mbstring": {
         "version": "v1.24.0"
     },
-    "symfony/polyfill-php56": {
-        "version": "v1.20.0"
-    },
     "symfony/polyfill-php80": {
         "version": "v1.24.0"
     },
@@ -716,6 +723,9 @@
             "config/packages/symfonycasts_sass.yaml",
             "assets/styles/app.scss"
         ]
+    },
+    "symfonycasts/verify-email-bundle": {
+        "version": "v1.19.0"
     },
     "tecnickcom/tcpdf": {
         "version": "6.4.4"

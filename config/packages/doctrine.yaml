@@ -4,6 +4,10 @@ doctrine:
         # DBAL 4 always uses savepoints for nested transactions.
         use_savepoints: true
 
+        types:
+            # TOTP secret at rest (NetBS\SecureBundle\TwoFactor\SecretBox, TWO_FACTOR_ENCRYPTION_KEY).
+            encrypted_string: NetBS\SecureBundle\Doctrine\EncryptedStringType
+
         # IMPORTANT: You MUST configure your server version,
         # either here or in the DATABASE_URL env var (see .env file)
         #server_version: '5.7'

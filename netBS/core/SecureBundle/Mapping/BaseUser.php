@@ -6,8 +6,13 @@ use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\Mapping as ORM;
 use Gedmo\Mapping\Annotation as Gedmo;
 use Gedmo\SoftDeleteable\Traits\SoftDeleteableEntity;
-use NetBS\CoreBundle\Utils\StrUtil;
 use NetBS\FichierBundle\Mapping\BaseMembre;
+use Scheb\TwoFactorBundle\Model\Email\TwoFactorInterface as EmailTwoFactorInterface;
+use Scheb\TwoFactorBundle\Model\PreferredProviderInterface;
+use Scheb\TwoFactorBundle\Model\Totp\TotpConfiguration;
+use Scheb\TwoFactorBundle\Model\Totp\TotpConfigurationInterface;
+use Scheb\TwoFactorBundle\Model\Totp\TwoFactorInterface as TotpTwoFactorInterface;
+use Scheb\TwoFactorBundle\Model\TrustedDeviceInterface;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Component\Security\Core\User\EquatableInterface;
@@ -22,12 +27,16 @@ use Symfony\Component\Security\Core\User\LegacyPasswordAuthenticatedUserInterfac
 class BaseUser implements
     EquatableInterface,
     UserInterface,
-    LegacyPasswordAuthenticatedUserInterface
+    LegacyPasswordAuthenticatedUserInterface,
+    TotpTwoFactorInterface,
+    EmailTwoFactorInterface,
+    TrustedDeviceInterface,
+    PreferredProviderInterface
 {
     use SoftDeleteableEntity;
 
-    /** Fields a non-admin may change on their own account through XEditable. */
-    public const SELF_EDITABLE_FIELDS = ['email'];
+    /** How long an emailed login code stays valid. */
+    public const EMAIL_AUTH_CODE_TTL = 600;
 
     /**
      * @var int
@@ -88,6 +97,38 @@ class BaseUser implements
     #[ORM\Column(name: 'password_changed_at', type: 'datetime_immutable', nullable: true)]
     protected ?\DateTimeImmutable $passwordChangedAt = null;
 
+    /** TOTP shared secret, encrypted at rest; the method is active only once confirmed ($totpEnabledAt). */
+    #[ORM\Column(name: 'totp_secret', type: 'encrypted_string', length: 255, nullable: true)]
+    protected ?string $totpSecret = null;
+
+    #[ORM\Column(name: 'totp_enabled_at', type: 'datetime_immutable', nullable: true)]
+    protected ?\DateTimeImmutable $totpEnabledAt = null;
+
+    #[ORM\Column(name: 'email_auth_enabled', type: 'boolean', options: ['default' => 0])]
+    protected bool $emailAuthEnabled = false;
+
+    /** Pending emailed login code (scheb's storage). */
+    #[ORM\Column(name: 'email_auth_code', type: 'string', length: 255, nullable: true)]
+    protected ?string $emailAuthCode = null;
+
+    #[ORM\Column(name: 'email_auth_code_sent_at', type: 'datetime_immutable', nullable: true)]
+    protected ?\DateTimeImmutable $emailAuthCodeSentAt = null;
+
+    /** @var string[]|null hashes of the unused backup codes */
+    #[ORM\Column(name: 'backup_codes', type: 'json', nullable: true)]
+    protected ?array $backupCodes = null;
+
+    /** Bumped to revoke every trusted-browser cookie. */
+    #[ORM\Column(name: 'trusted_version', type: 'integer', options: ['default' => 0])]
+    protected int $trustedVersion = 0;
+
+    #[ORM\Column(name: 'email_verified_at', type: 'datetime_immutable', nullable: true)]
+    protected ?\DateTimeImmutable $emailVerifiedAt = null;
+
+    /** New address awaiting confirmation through the verification link. */
+    #[ORM\Column(name: 'pending_email', type: 'string', length: 255, nullable: true)]
+    protected ?string $pendingEmail = null;
+
     /**
      * @var BaseRole[]
      */
@@ -104,7 +145,6 @@ class BaseUser implements
         $this->dateAdded        = new \DateTime();
         $this->roles            = new ArrayCollection();
         $this->autorisations    = new ArrayCollection();
-        $this->salt             = sha1(StrUtil::randomString() . uniqid());
     }
 
     public function __toString()
@@ -175,6 +215,12 @@ class BaseUser implements
     public function getLoginUsername(): ?string
     {
         return $this->username;
+    }
+
+    /** The login username, falling back to the identifier when a subclass has none. */
+    public function getDisplayUsername(): string
+    {
+        return $this->getLoginUsername() ?? $this->getUserIdentifier();
     }
 
     /**
@@ -390,6 +436,13 @@ class BaseUser implements
         return $this;
     }
 
+    public function setSalt(?string $salt): static
+    {
+        $this->salt = $salt;
+
+        return $this;
+    }
+
     /**
      * Get salt
      *
@@ -468,5 +521,169 @@ class BaseUser implements
 
     public function removeAutorisation(BaseAutorisation $autorisation) {
         $this->autorisations->removeElement($autorisation);
+    }
+
+    // --- Two-factor authentication -------------------------------------------------
+
+    public function isTotpAuthenticationEnabled(): bool
+    {
+        return $this->totpSecret !== null && $this->totpEnabledAt !== null;
+    }
+
+    public function getTotpAuthenticationUsername(): string
+    {
+        return (string) $this->getLoginUsername();
+    }
+
+    /** Available whenever a secret is set, so enrollment can confirm a first code. */
+    public function getTotpAuthenticationConfiguration(): ?TotpConfigurationInterface
+    {
+        if ($this->totpSecret === null) {
+            return null;
+        }
+
+        return new TotpConfiguration($this->totpSecret, TotpConfiguration::ALGORITHM_SHA1, 30, 6);
+    }
+
+    public function setTotpSecret(?string $secret): static
+    {
+        $this->totpSecret = $secret;
+
+        return $this;
+    }
+
+    public function confirmTotp(\DateTimeImmutable $at): static
+    {
+        $this->totpEnabledAt = $at;
+
+        return $this;
+    }
+
+    public function disableTotp(): static
+    {
+        $this->totpSecret = null;
+        $this->totpEnabledAt = null;
+
+        return $this;
+    }
+
+    public function isEmailAuthEnabled(): bool
+    {
+        return $this->emailAuthEnabled && $this->isEmailVerified();
+    }
+
+    public function setEmailAuthEnabled(bool $enabled): static
+    {
+        $this->emailAuthEnabled = $enabled;
+
+        return $this;
+    }
+
+    public function getEmailAuthRecipient(): string
+    {
+        return (string) $this->getEmail();
+    }
+
+    /** Null once the code is older than EMAIL_AUTH_CODE_TTL: an expired code matches nothing. */
+    public function getEmailAuthCode(): ?string
+    {
+        if ($this->emailAuthCode === null || $this->emailAuthCodeSentAt === null) {
+            return null;
+        }
+        if (time() - $this->emailAuthCodeSentAt->getTimestamp() > self::EMAIL_AUTH_CODE_TTL) {
+            return null;
+        }
+
+        return $this->emailAuthCode;
+    }
+
+    public function setEmailAuthCode(string $authCode): void
+    {
+        $this->emailAuthCode = $authCode;
+        $this->emailAuthCodeSentAt = new \DateTimeImmutable();
+    }
+
+    public function clearEmailAuthCode(): void
+    {
+        $this->emailAuthCode = null;
+        $this->emailAuthCodeSentAt = null;
+    }
+
+    /** The stored switch, whatever the email's verification state (isEmailAuthEnabled() needs both). */
+    public function isEmailAuthSwitchedOn(): bool
+    {
+        return $this->emailAuthEnabled;
+    }
+
+    public function getTrustedTokenVersion(): int
+    {
+        return $this->trustedVersion;
+    }
+
+    public function bumpTrustedVersion(): void
+    {
+        $this->trustedVersion++;
+    }
+
+    public function getPreferredTwoFactorProvider(): ?string
+    {
+        if ($this->isTotpAuthenticationEnabled()) {
+            return 'totp';
+        }
+        if ($this->isEmailAuthEnabled()) {
+            return 'email';
+        }
+
+        return null;
+    }
+
+    /** @return string[] */
+    public function getBackupCodeHashes(): array
+    {
+        return $this->backupCodes ?? [];
+    }
+
+    /** @param string[] $hashes */
+    public function setBackupCodeHashes(array $hashes): static
+    {
+        $this->backupCodes = array_values($hashes);
+
+        return $this;
+    }
+
+    public function isEmailVerified(): bool
+    {
+        return $this->getEmail() !== null && $this->getEmail() !== '' && $this->emailVerifiedAt !== null;
+    }
+
+    public function getEmailVerifiedAt(): ?\DateTimeImmutable
+    {
+        return $this->emailVerifiedAt;
+    }
+
+    public function markEmailVerified(\DateTimeImmutable $at): static
+    {
+        $this->emailVerifiedAt = $at;
+
+        return $this;
+    }
+
+    public function markEmailUnverified(): static
+    {
+        $this->emailVerifiedAt = null;
+
+        return $this;
+    }
+
+    public function getPendingEmail(): ?string
+    {
+        return $this->pendingEmail;
+    }
+
+    public function setPendingEmail(?string $email): static
+    {
+        $this->pendingEmail = $email;
+
+        return $this;
     }
 }

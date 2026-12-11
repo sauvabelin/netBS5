@@ -1,0 +1,13 @@
+{% extends '@NetBSCore/mailer/layout.html.twig' %}
+{% import '@NetBSCore/mailer/_macros.html.twig' as mail %}
+
+{% block preheader %}{{ sentence }}{% endblock %}
+
+{% block heading %}Sécurité du compte{% endblock %}
+
+{% block content %}
+    <p>Bonjour {{ user }},</p>
+    <p>{{ sentence }}</p>
+    <p>Compte&nbsp;: <strong>{{ user.loginUsername }}</strong></p>
+    {{ mail.notice("Si vous n'êtes pas à l'origine de ce changement, contactez it@sauvabelin.ch immédiatement.") }}
+{% endblock %}

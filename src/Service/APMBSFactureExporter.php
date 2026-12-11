@@ -159,37 +159,37 @@ class APMBSFactureExporter
 
         $fpdf->SetFont('OpenSans', '', 9);
         $fpdf->SetXY(35, 21);
-        $fpdf->Cell(50, 10, utf8_decode($model->getRue()));
+        $fpdf->Cell(50, 10, StrUtil::toLatin1($model->getRue()));
 
         $fpdf->SetXY(35, 25);
-        $fpdf->Cell(50, 10, utf8_decode($model->getNpaVille()));
+        $fpdf->Cell(50, 10, StrUtil::toLatin1($model->getNpaVille()));
 
         $fpdf->SetXY(35, 29);
-        $fpdf->Cell(50, 10, utf8_decode("Suisse"));
+        $fpdf->Cell(50, 10, StrUtil::toLatin1("Suisse"));
 
         // Print date and destinataire
         $fpdf->SetXY(130, 17);
         $printDate = $this->getInvoiceDate($reservation);
-        $fpdf->Cell(50, 10, utf8_decode($model->getCityFrom() . " le $printDate"));
+        $fpdf->Cell(50, 10, StrUtil::toLatin1($model->getCityFrom() . " le $printDate"));
 
         $adresseIndex = 0;
         $title = $reservation->getPrenom() . " " . $reservation->getNom();
 
         if ($adresseIndex === 0) {
             $fpdf->SetXY($config->adresseLeft, $config->adresseTop + 4*$adresseIndex++);
-            $fpdf->Cell(50, 10, utf8_decode($title));
+            $fpdf->Cell(50, 10, StrUtil::toLatin1($title));
         }
 
         $fpdf->SetXY($config->adresseLeft, $config->adresseTop + 4*$adresseIndex++);
-        $fpdf->Cell(50, 10, utf8_decode($reservation->getRue()));
+        $fpdf->Cell(50, 10, StrUtil::toLatin1($reservation->getRue()));
 
         $fpdf->SetXY($config->adresseLeft, $config->adresseTop + 4*$adresseIndex++);
-        $fpdf->Cell(50, 10, $reservation->getNpa() . " " . utf8_decode($reservation->getLocalite()));
+        $fpdf->Cell(50, 10, $reservation->getNpa() . " " . StrUtil::toLatin1($reservation->getLocalite()));
 
         // Print title
         $fpdf->SetXY(15, 60);
         $fpdf->SetFont('OpenSans', 'B', 10);
-        $fpdf->Cell(0, 10, utf8_decode(strtoupper(StrUtil::removeAccents($model->getTitre()))));
+        $fpdf->Cell(0, 10, StrUtil::toLatin1(strtoupper(StrUtil::removeAccents($model->getTitre()))));
 
         $fpdf->SetXY(15.2, 65);
         $fpdf->SetFont('OpenSans', '', 7);
@@ -197,7 +197,7 @@ class APMBSFactureExporter
 
         $fpdf->SetXY(15, 75);
         $fpdf->SetFontSize(10);
-        $fpdf->MultiCell(0, $config->interligne, utf8_decode($model->getTopDescription()), 0);
+        $fpdf->MultiCell(0, $config->interligne, StrUtil::toLatin1($model->getTopDescription()), 0);
         $currentY = $fpdf->GetY() + 2;
 
         $fpdf->SetFontSize(9);
@@ -217,11 +217,11 @@ class APMBSFactureExporter
 
         $fpdf->SetFontSize(10);
         $fpdf->SetXY(15, $currentY);
-        $fpdf->MultiCell(0, $config->interligne, utf8_decode($model->getBottomSalutations()));
+        $fpdf->MultiCell(0, $config->interligne, StrUtil::toLatin1($model->getBottomSalutations()));
 
         // Signature
         $fpdf->SetXY(130, $fpdf->GetY() + $config->interligne);
-        $fpdf->Cell(50, 10, utf8_decode($model->getSignataire()));
+        $fpdf->Cell(50, 10, StrUtil::toLatin1($model->getSignataire()));
 
         $this->printDetails($reservation, $fpdf);
     }
@@ -233,7 +233,7 @@ class APMBSFactureExporter
         }
 
         $fpdf->SetXY(15, $baseY + ($i*6));
-        $fpdf->Cell(0, 6, utf8_decode($titre), 1);
+        $fpdf->Cell(0, 6, StrUtil::toLatin1($titre), 1);
 
         $fpdf->SetXY(170, $baseY + ($i*6));
         $montant = number_format($montant, 2, '.', "'");
@@ -265,27 +265,27 @@ class APMBSFactureExporter
         // TITRE
         $fpdf->SetXY($left, $top + $margin);
         $fpdf->SetFont('Arial', 'B', 11);
-        $fpdf->Cell(self::DEBTOR_WIDTH - 2*$margin, 7, utf8_decode('Récépissé'));
+        $fpdf->Cell(self::DEBTOR_WIDTH - 2*$margin, 7, StrUtil::toLatin1('Récépissé'));
 
         // payable to
         $fpdf->SetXY($left, $top + $margin + 7);
         $fpdf->SetFont('Arial', 'B', 6);
-        $fpdf->Cell(self::DEBTOR_WIDTH - 2*$margin, 5, utf8_decode('Compte / Payable à'));
+        $fpdf->Cell(self::DEBTOR_WIDTH - 2*$margin, 5, StrUtil::toLatin1('Compte / Payable à'));
 
 
         $fpdf->SetXY($left, $top + $margin + 11);
         $fpdf->SetFont('Arial', '', 8);
         $fpdf->MultiCell(self::DEBTOR_WIDTH - 2*$margin, 4, implode("\n", [
-            utf8_decode($compte->getQrIban()),
-            utf8_decode($compte->getLine1()),
-            utf8_decode($compte->getLine2()),
-            utf8_decode($compte->getLine3()),
+            StrUtil::toLatin1($compte->getQrIban()),
+            StrUtil::toLatin1($compte->getLine1()),
+            StrUtil::toLatin1($compte->getLine2()),
+            StrUtil::toLatin1($compte->getLine3()),
         ]));
 
         // Reference
         $fpdf->SetXY($left, $top + $margin + 28);
         $fpdf->SetFont('Arial', 'B', 6);
-        $fpdf->Cell(self::DEBTOR_WIDTH - 2*$margin, 9, utf8_decode('Référence'));
+        $fpdf->Cell(self::DEBTOR_WIDTH - 2*$margin, 9, StrUtil::toLatin1('Référence'));
         $fpdf->SetXY($left, $top + $margin + 34);
         $fpdf->SetFont('Arial', '', 8);
         $fpdf->Cell(self::DEBTOR_WIDTH - 2*$margin, 4, $qrData->getPaymentReference()->getFormattedReference());
@@ -298,9 +298,9 @@ class APMBSFactureExporter
         $fpdf->SetXY($left, $top + $margin + 44);
         $fpdf->SetFont('Arial', '', 8);
         $fpdf->MultiCell(self::DEBTOR_WIDTH - 2*$margin, 4, implode("\n", [
-            utf8_decode($reservation->getPrenom() . " " . $reservation->getNom()),
-            utf8_decode($reservation->getRue()),
-            utf8_decode($reservation->getNpa() . ' ' . $reservation->getLocalite())
+            StrUtil::toLatin1($reservation->getPrenom() . " " . $reservation->getNom()),
+            StrUtil::toLatin1($reservation->getRue()),
+            StrUtil::toLatin1($reservation->getNpa() . ' ' . $reservation->getLocalite())
         ]));
 
         // Currency
@@ -320,7 +320,7 @@ class APMBSFactureExporter
         // Acceptance point
         $fpdf->SetFont('Arial', 'B', 6);
         $fpdf->SetXY($left, $top + $margin + 7 + 56 + 14);
-        $fpdf->Cell(self::DEBTOR_WIDTH - 2*$margin, 5, utf8_decode('Point de dépôt'), 0, 0, 'R');
+        $fpdf->Cell(self::DEBTOR_WIDTH - 2*$margin, 5, StrUtil::toLatin1('Point de dépôt'), 0, 0, 'R');
     }
 
     private function printPaymentPart(APMBSReservation $reservation, QrBill $qrData, \FPDF $fpdf) {
@@ -360,22 +360,22 @@ class APMBSFactureExporter
         $sleft = $left + 51;
         $fpdf->SetXY($sleft, $top + $margin);
         $fpdf->SetFont('Arial', 'B', 8);
-        $fpdf->Cell(14, 5, utf8_decode('Compte / Payable à'));
+        $fpdf->Cell(14, 5, StrUtil::toLatin1('Compte / Payable à'));
 
         // address
         $fpdf->SetXY($sleft, $top + $margin + 5);
         $fpdf->SetFont('Arial', '', 10);
         $fpdf->MultiCell(87, 5, implode("\n", [
             $compte->getQrIban(),
-            utf8_decode($compte->getLine1()),
-            utf8_decode($compte->getLine2()),
-            utf8_decode($compte->getLine3()),
+            StrUtil::toLatin1($compte->getLine1()),
+            StrUtil::toLatin1($compte->getLine2()),
+            StrUtil::toLatin1($compte->getLine3()),
         ]));
 
         // Référence
         $fpdf->SetXY($sleft, $top + $margin + 25);
         $fpdf->SetFont('Arial', 'B', 8);
-        $fpdf->Cell(87, 11, utf8_decode('Référence'));
+        $fpdf->Cell(87, 11, StrUtil::toLatin1('Référence'));
         $fpdf->SetXY($sleft, $top + $margin + 33);
         $fpdf->SetFont('Arial', '', 10);
         $fpdf->Cell(87, 4, $qrData->getPaymentReference()->getFormattedReference());
@@ -383,10 +383,10 @@ class APMBSFactureExporter
         // Informations additionnelles
         $fpdf->SetXY($sleft, $top + $margin + 36);
         $fpdf->SetFont('Arial', 'B', 8);
-        $fpdf->Cell(87, 11, utf8_decode('Informations supplémentaires'));
+        $fpdf->Cell(87, 11, StrUtil::toLatin1('Informations supplémentaires'));
         $fpdf->SetXY($sleft, $top + $margin + 44);
         $fpdf->SetFont('Arial', '', 10);
-        $fpdf->Cell(87, 4, utf8_decode("Facture n. " . $reservation->getId()));
+        $fpdf->Cell(87, 4, StrUtil::toLatin1("Facture n. " . $reservation->getId()));
 
         // Payable by
         $fpdf->SetXY($sleft, $top + $margin + 48);
@@ -397,9 +397,9 @@ class APMBSFactureExporter
         $fpdf->SetXY($sleft, $top + $margin + 56);
         $fpdf->SetFont('Arial', '', 10);
         $fpdf->MultiCell(87, 5, implode("\n", [
-            utf8_decode($reservation->getPrenom() . " " . $reservation->getNom()),
-            utf8_decode($reservation->getRue()),
-            utf8_decode($reservation->getNpa() . " " . $reservation->getLocalite()),
+            StrUtil::toLatin1($reservation->getPrenom() . " " . $reservation->getNom()),
+            StrUtil::toLatin1($reservation->getRue()),
+            StrUtil::toLatin1($reservation->getNpa() . " " . $reservation->getLocalite()),
         ]));
     }
 

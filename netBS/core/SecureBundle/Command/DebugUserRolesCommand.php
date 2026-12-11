@@ -6,7 +6,7 @@ namespace NetBS\SecureBundle\Command;
 
 use Doctrine\ORM\EntityManagerInterface;
 use App\Entity\BSUser;
-use NetBS\SecureBundle\Service\AccessAuditService;
+use NetBS\SecureBundle\TwoFactor\SensitiveRoles;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputArgument;
@@ -16,7 +16,10 @@ use Symfony\Component\Console\Output\OutputInterface;
 #[AsCommand(name: 'netbs:debug:user-roles')]
 final class DebugUserRolesCommand extends Command
 {
-    public function __construct(private readonly EntityManagerInterface $em)
+    public function __construct(
+        private readonly EntityManagerInterface $em,
+        private readonly SensitiveRoles $sensitiveRoles,
+    )
     {
         parent::__construct();
     }
@@ -48,7 +51,7 @@ final class DebugUserRolesCommand extends Command
         }
 
         $output->writeln("");
-        foreach (AccessAuditService::SENSITIVE_ROLES as $r) {
+        foreach ($this->sensitiveRoles->names() as $r) {
             $output->writeln(sprintf("hasRole %-25s : %s", $r, $user->hasRole($r) ? 'YES' : 'no'));
         }
 

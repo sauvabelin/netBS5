@@ -40,6 +40,21 @@ framework:
             policy: 'sliding_window'
             limit: 3
             interval: '1 hour'
+        # Wrong 2FA codes per user; the 5th drops the half-logged-in session (TwoFactorAttemptLimiter).
+        two_factor_code:
+            policy: 'fixed_window'
+            limit: 5
+            interval: '15 minutes'
+        # Wrong passwords on "Confirmez votre mot de passe", per user (AccountController).
+        password_confirm:
+            policy: 'sliding_window'
+            limit: 5
+            interval: '15 minutes'
+        # Codes typed while enabling a 2FA method on "Mon compte", per user (AccountController).
+        two_factor_enroll:
+            policy: 'sliding_window'
+            limit: 5
+            interval: '15 minutes'
 
 when@test:
     framework:
@@ -49,6 +64,10 @@ when@test:
                 # In memory: the suite's failed logins never add up to a login lockout.
                 cache.rate_limiter:
                     adapter: cache.adapter.array
+                # The array pool above is emptied between a test's requests; the 2FA
+                # code limit must last across them (TwoFactorLoginTest resets its key).
+                cache.two_factor_limiter:
+                    adapter: cache.adapter.filesystem
         session:
             storage_factory_id: session.storage.factory.mock_file
         rate_limiter:
@@ -56,3 +75,5 @@ when@test:
                 policy: 'no_limit'
             password_reset_user:
                 policy: 'no_limit'
+            two_factor_code:
+                cache_pool: cache.two_factor_limiter

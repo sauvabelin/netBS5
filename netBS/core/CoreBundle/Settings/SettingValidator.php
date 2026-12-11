@@ -26,9 +26,22 @@ class SettingValidator
             SettingType::Text   => mb_strlen($raw) > 255 ? '255 caractères maximum.' : null,
             SettingType::Secret => $this->validateSecret($d, $raw),
             SettingType::Int    => $this->validateInt($d, $raw),
-            SettingType::Choice => array_key_exists($raw, $d->choices) ? null : 'Valeur non autorisée.',
+            SettingType::Choice => array_key_exists($raw, $d->choiceList()) ? null : 'Valeur non autorisée.',
+            SettingType::MultiChoice => $this->validateMultiChoice($d, $raw),
             SettingType::Rule   => null,
         };
+    }
+
+    private function validateMultiChoice(SettingDefinition $d, string $raw): ?string
+    {
+        $values = SettingDefinition::splitList($raw);
+        if ($values === []) {
+            return 'Valeur requise.';
+        }
+
+        $unknown = array_diff($values, array_keys($d->choiceList()));
+
+        return $unknown === [] ? null : 'Valeur non autorisée : ' . implode(', ', $unknown) . '.';
     }
 
     private function validateSecret(SettingDefinition $d, string $raw): ?string

@@ -1,0 +1,3 @@
+# Email verification links ("Mon compte" email change / verification): signed, valid 1 hour.
+symfonycasts_verify_email:
+    lifetime: 3600
