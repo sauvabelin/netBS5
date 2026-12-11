@@ -104,6 +104,10 @@ services:
     NetBS\SecureBundle\TwoFactor\:
         resource: '../../TwoFactor'
 
+    # Fetched from the container by NetBSSecureBundle::boot() for EncryptedStringType.
+    NetBS\SecureBundle\TwoFactor\SecretBox:
+        public: true
+
     NetBS\SecureBundle\EventSubscriber\ResetTrustOnPasswordResetListener: ~
 
     NetBS\SecureBundle\EventSubscriber\RecordRecentAuthenticationListener: ~

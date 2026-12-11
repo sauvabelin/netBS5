@@ -100,8 +100,8 @@ class BaseUser implements
     #[ORM\Column(name: 'password_changed_at', type: 'datetime_immutable', nullable: true)]
     protected ?\DateTimeImmutable $passwordChangedAt = null;
 
-    /** TOTP shared secret; the method is active only once confirmed ($totpEnabledAt). */
-    #[ORM\Column(name: 'totp_secret', type: 'string', length: 255, nullable: true)]
+    /** TOTP shared secret, encrypted at rest; the method is active only once confirmed ($totpEnabledAt). */
+    #[ORM\Column(name: 'totp_secret', type: 'encrypted_string', length: 255, nullable: true)]
     protected ?string $totpSecret = null;
 
     #[ORM\Column(name: 'totp_enabled_at', type: 'datetime_immutable', nullable: true)]
@@ -119,7 +119,7 @@ class BaseUser implements
 
     /** @var string[]|null hashes of the unused backup codes */
     #[ORM\Column(name: 'backup_codes', type: 'json', nullable: true)]
-    protected ?array $backupCodes = [];
+    protected ?array $backupCodes = null;
 
     /** Bumped to revoke every trusted-browser cookie. */
     #[ORM\Column(name: 'trusted_version', type: 'integer', options: ['default' => 0])]

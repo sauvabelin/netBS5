@@ -14,6 +14,12 @@ final class Version0015_two_factor extends AbstractMigration
         return 'Two-factor security update: drop the impersonation role, add the 2FA / email-verification columns';
     }
 
+    /** MySQL commits implicitly on ALTER TABLE: the migration cannot be atomic anyway. */
+    public function isTransactional(): bool
+    {
+        return false;
+    }
+
     public function up(Schema $schema): void
     {
         $sub = "(SELECT id FROM (SELECT id FROM netbs_secure_roles WHERE role = 'ROLE_ALLOWED_TO_SWITCH') r)";
@@ -25,6 +31,7 @@ final class Version0015_two_factor extends AbstractMigration
         $this->addSql("DELETE FROM netbs_secure_roles WHERE role = 'ROLE_ALLOWED_TO_SWITCH'");
 
         // Every existing account starts with 2FA off and its email unverified.
+        // totp_secret holds a SecretBox ciphertext (encrypted_string type), never the raw secret.
         $this->addSql(<<<'SQL'
             ALTER TABLE sauvabelin_netbs_users
                 ADD totp_secret VARCHAR(255) DEFAULT NULL,
