@@ -1,0 +1,86 @@
+// One-time-code boxes (see assets/controllers/otp_input_controller.js).
+// The real input sits transparently on top of the boxes and receives all
+// typing, paste and autofill.
+.otp-input {
+    position: relative;
+    width: 100%;
+    max-width: 20rem;
+
+    .otp-input__slots {
+        display: flex;
+        gap: 0.5rem;
+    }
+
+    .otp-input__slot {
+        flex: 1 1 0;
+        aspect-ratio: 4 / 5;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        color: var(--bs-body-color);
+        background: var(--bs-body-bg);
+        border: 1px solid var(--bs-border-color);
+        border-radius: var(--bs-border-radius-lg);
+        transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+
+        // Visual split 3 + 3, like most authenticator apps display it.
+        &:nth-child(3) {
+            margin-right: 0.5rem;
+        }
+
+        &.is-active {
+            border-color: var(--bs-primary);
+            box-shadow: 0 0 0 0.2rem rgba(var(--bs-primary-rgb), 0.25);
+        }
+
+        // Blinking caret in the empty active box.
+        &.is-active:not(.is-filled)::after {
+            content: '';
+            width: 1px;
+            height: 1.5rem;
+            background: var(--bs-body-color);
+            animation: otp-input-caret 1s step-end infinite;
+        }
+    }
+
+    &:has(.is-invalid) .otp-input__slot {
+        border-color: var(--bs-form-invalid-border-color);
+    }
+
+    > input {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        padding: 0;
+        border: 0;
+        // 16px avoids the iOS zoom-on-focus.
+        font-size: 16px;
+        // !important: .form-control:focus and browser autofill both set their own colours.
+        color: transparent !important;
+        -webkit-text-fill-color: transparent !important;
+        caret-color: transparent;
+        background: transparent !important;
+        box-shadow: none !important;
+        outline: none;
+
+        &::selection {
+            background: transparent;
+        }
+
+        // Chrome's autofill background can't be overridden; delay it forever instead.
+        &:-webkit-autofill,
+        &:autofill {
+            transition: background-color 0s 600000s, color 0s 600000s;
+        }
+    }
+}
+
+@keyframes otp-input-caret {
+    50% {
+        opacity: 0;
+    }
+}

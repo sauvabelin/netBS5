@@ -50,9 +50,12 @@
                        autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"
                        required autofocus placeholder="xxxx-xxxx" class="form-control">
             {% else %}
-                <input id="_auth_code" name="{{ authCodeParameterName }}" type="text"
-                       inputmode="numeric" autocomplete="one-time-code"
-                       required autofocus placeholder="123456" class="form-control">
+                <div data-controller="otp-input" class="mx-auto">
+                    <input id="_auth_code" name="{{ authCodeParameterName }}" type="text"
+                           inputmode="numeric" autocomplete="one-time-code" data-otp-input-target="input"
+                           required autofocus
+                           class="form-control{{ authenticationError ? ' is-invalid' }}">
+                </div>
             {% endif %}
         </div>
 

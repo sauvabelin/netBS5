@@ -18,8 +18,11 @@
             <input type="hidden" name="action" value="confirmer">
             <div class="mb-3">
                 <label for="email-code" class="form-label">Code reçu par email</label>
-                <input type="text" id="email-code" name="code" class="form-control" inputmode="numeric"
-                       autocomplete="one-time-code" pattern="[0-9 ]*" maxlength="7" required autofocus>
+                <div data-controller="otp-input">
+                    <input type="text" id="email-code" name="code" class="form-control{{ error ? ' is-invalid' }}" inputmode="numeric"
+                           autocomplete="one-time-code" pattern="[0-9 ]*" maxlength="7" required autofocus
+                           data-otp-input-target="input">
+                </div>
             </div>
             <button type="submit" class="btn btn-primary">Activer</button>
             <a href="{{ path('netbs.secure.user.account_page') }}" class="btn btn-link">Annuler</a>

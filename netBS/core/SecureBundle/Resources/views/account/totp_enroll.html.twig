@@ -31,8 +31,11 @@
         <input type="hidden" name="_token" value="{{ csrf_token('totp_enroll') }}">
         <div class="mb-3">
             <label for="totp-code" class="form-label">Code à 6 chiffres</label>
-            <input type="text" id="totp-code" name="code" class="form-control" inputmode="numeric"
-                   autocomplete="one-time-code" pattern="[0-9 ]*" maxlength="7" required autofocus>
+            <div data-controller="otp-input">
+                <input type="text" id="totp-code" name="code" class="form-control{{ error ? ' is-invalid' }}" inputmode="numeric"
+                       autocomplete="one-time-code" pattern="[0-9 ]*" maxlength="7" required autofocus
+                       data-otp-input-target="input">
+            </div>
         </div>
         <button type="submit" class="btn btn-primary">Activer</button>
         <a href="{{ path('netbs.secure.user.account_page') }}" class="btn btn-link">Annuler</a>
