@@ -33,18 +33,15 @@ final class TwoFactorManager
     ) {}
 
     /** New secret, stored but not active until confirmTotp(). */
-    public function startTotpEnrollment(BaseUser $user): string
+    public function startTotpEnrollment(BaseUser $user): void
     {
         if ($user->isTotpAuthenticationEnabled()) {
             throw new \LogicException('TOTP is already active; disable it before enrolling again.');
         }
 
-        $secret = $this->totp->generateSecret();
-        $user->setTotpSecret($secret);
+        $user->setTotpSecret($this->totp->generateSecret());
         $this->em->flush();
         $this->log('totp_enrollment_started', $user);
-
-        return $secret;
     }
 
     public function totpQrContent(BaseUser $user): string

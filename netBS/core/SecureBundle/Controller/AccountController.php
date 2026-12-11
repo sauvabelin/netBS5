@@ -39,7 +39,7 @@ class AccountController extends AbstractController
     public const BACKUP_CODES_PENDING = '_netbs.backup_codes_pending';
 
     private const BACKUP_ROUTE = 'netbs.secure.account.backup_codes';
-    private const EXPIRED = 'Le formulaire a expiré, veuillez réessayer.';
+    public const EXPIRED = 'Le formulaire a expiré, veuillez réessayer.';
     private const THROTTLED = 'Trop de tentatives. Réessayez dans quelques minutes.';
 
     public function __construct(

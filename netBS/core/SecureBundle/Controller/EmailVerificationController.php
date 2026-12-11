@@ -83,7 +83,7 @@ class EmailVerificationController extends AbstractController
     {
 
         if (!$this->isCsrfTokenValid('email_send_verification', (string) $request->request->get('_token'))) {
-            $this->addFlash('danger', 'Le formulaire a expiré, veuillez réessayer.');
+            $this->addFlash('danger', AccountController::EXPIRED);
         } elseif ($user->getEmail() === null || $user->getEmail() === '') {
             $this->addFlash('warning', "Votre compte n'a pas d'adresse email.");
         } elseif ($user->isEmailVerified()) {

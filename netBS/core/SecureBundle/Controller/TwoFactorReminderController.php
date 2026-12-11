@@ -6,7 +6,6 @@ namespace NetBS\SecureBundle\Controller;
 
 use NetBS\SecureBundle\Mapping\BaseUser;
 use NetBS\SecureBundle\TwoFactor\RecentAuthentication;
-use NetBS\SecureBundle\TwoFactor\SensitiveRoles;
 use NetBS\SecureBundle\TwoFactor\TwoFactorReminder;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -20,19 +19,19 @@ final class TwoFactorReminderController extends AbstractController
 {
     public function __construct(
         private readonly TwoFactorReminder $reminder,
-        private readonly SensitiveRoles $sensitiveRoles,
     ) {}
 
     #[Route('/user/my-account/2fa/rappel', name: TwoFactorReminder::ROUTE, methods: ['GET'])]
     public function show(Request $request, #[CurrentUser] BaseUser $user): Response
     {
         // 2FA turned on meanwhile (in the other tab): nothing to remind.
-        if (!$this->reminder->applies($user)) {
+        $roles = $this->reminder->rolesToRemind($user);
+        if ($roles === []) {
             return $this->continue($request);
         }
 
         return $this->render('@NetBSSecure/two_factor/reminder.html.twig', [
-            'roles'         => $this->sensitiveRoles->heldBy($user),
+            'roles'         => $roles,
             'account_route' => RecentAuthentication::ACCOUNT_ROUTE,
             'continue_url'  => $this->generateUrl(TwoFactorReminder::CONTINUE_ROUTE),
         ]);

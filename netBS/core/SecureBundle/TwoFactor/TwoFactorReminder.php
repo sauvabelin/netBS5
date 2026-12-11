@@ -31,8 +31,16 @@ class TwoFactorReminder
 
     public function applies(BaseUser $user): bool
     {
-        return $this->parameters->getValue(self::NAMESPACE, self::KEY) !== 'off'
-            && !$this->status->isActive($user)
-            && $this->sensitiveRoles->heldBy($user) !== [];
+        return $this->rolesToRemind($user) !== [];
+    }
+
+    /** @return list<string> the sensitive roles held without 2FA; empty when no reminder is due */
+    public function rolesToRemind(BaseUser $user): array
+    {
+        if ($this->status->isActive($user) || $this->parameters->getValue(self::NAMESPACE, self::KEY) === 'off') {
+            return [];
+        }
+
+        return $this->sensitiveRoles->heldBy($user);
     }
 }

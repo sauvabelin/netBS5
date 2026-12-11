@@ -68,7 +68,7 @@ class UserController extends AbstractController
         $user = $manager->find($id) ?? throw $this->createNotFoundException();
 
         if (!$this->isCsrfTokenValid('reset_two_factor_' . $id, (string) $request->request->get('_token'))) {
-            $this->addFlash('danger', 'Le formulaire a expiré, veuillez réessayer.');
+            $this->addFlash('danger', AccountController::EXPIRED);
         } else {
             $twoFactor->adminReset($user, $this->getUser());
             $this->addFlash('success', "Validation en deux étapes de {$user->getLoginUsername()} réinitialisée.");

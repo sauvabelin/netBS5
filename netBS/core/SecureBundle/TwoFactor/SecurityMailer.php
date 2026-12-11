@@ -65,13 +65,10 @@ final class SecurityMailer implements AuthCodeMailerInterface
         if (!isset(self::NOTICES[$notice])) {
             throw new \InvalidArgumentException(sprintf('Unknown security notice "%s".', $notice));
         }
-        // Only these go to the previous account address (the email just changed); the rest
-        // always go to the current account address.
-        $to = \in_array($notice, [self::EMAIL_CHANGED, self::ADMIN_RESET], true) ? $toAddress : null;
-
         [$subject, $sentence] = self::NOTICES[$notice];
 
-        $this->send($user, $to, $subject, 'notice', ['sentence' => $sentence]);
+        // $toAddress: the previous account address, when the email just changed.
+        $this->send($user, $toAddress, $subject, 'notice', ['sentence' => $sentence]);
     }
 
     public function sendVerificationLink(BaseUser $user, string $address, string $signedUrl): void
@@ -85,7 +82,7 @@ final class SecurityMailer implements AuthCodeMailerInterface
     /** @param array<string, mixed> $context */
     private function send(BaseUser $user, ?string $toAddress, string $subject, string $template, array $context): void
     {
-        $recipient = $toAddress ?? $user->getAccountEmail();
+        $recipient = $toAddress ?? $user->getEmail();
         if ($recipient === null || $recipient === '') {
             $this->logger->info('security_mail.skipped', ['user_id' => $user->getId(), 'template' => $template]);
 

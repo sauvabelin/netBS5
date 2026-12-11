@@ -35,9 +35,6 @@ class BaseUser implements
 {
     use SoftDeleteableEntity;
 
-    /** Account fields a non-admin may change inline (x-editable). The email has its own verified flow. */
-    public const SELF_EDITABLE_FIELDS = [];
-
     /** How long an emailed login code stays valid. */
     public const EMAIL_AUTH_CODE_TTL = 600;
 
@@ -303,15 +300,6 @@ class BaseUser implements
         return $this;
     }
 
-    /**
-     * The account's own address: the only one security mail goes to (never the
-     * membre fallback of getSendableEmail()).
-     */
-    public function getAccountEmail(): ?string
-    {
-        return $this->getEmail();
-    }
-
     public function getSendableEmail() {
 
         if($this->email)
@@ -564,11 +552,6 @@ class BaseUser implements
         return $this;
     }
 
-    public function getTotpEnabledAt(): ?\DateTimeImmutable
-    {
-        return $this->totpEnabledAt;
-    }
-
     public function confirmTotp(\DateTimeImmutable $at): static
     {
         $this->totpEnabledAt = $at;
@@ -598,7 +581,7 @@ class BaseUser implements
 
     public function getEmailAuthRecipient(): string
     {
-        return (string) $this->getAccountEmail();
+        return (string) $this->getEmail();
     }
 
     /** Null once the code is older than EMAIL_AUTH_CODE_TTL: an expired code matches nothing. */
