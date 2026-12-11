@@ -11,7 +11,8 @@
     Style with classes from assets/styles/email.scss: inline_css copies those
     rules onto each element, since Gmail and Outlook drop most <style> rules.
     Layout stays table-based for Outlook. .email-body sits on both <body> and
-    the outer table because some clients strip <body>.
+    the outer table because some clients strip <body>. No web fonts or <link>:
+    most clients block them.
 #}
 {% apply inline_css(email_stylesheet()) %}
 <!DOCTYPE html>
@@ -27,9 +28,6 @@
     <!--[if mso]>
     <style>td,th,div,p,a,h1 {font-family: Arial, sans-serif; mso-line-height-rule: exactly;}</style>
     <![endif]-->
-    <!--[if !mso]><!-->
-    <link href="https://fonts.googleapis.com/css?family=Roboto:300,400,700" rel="stylesheet">
-    <!--<![endif]-->
     {# Media queries can't be inlined; clients that honour them read them here. #}
     <style>
         @media (max-width: 520px) {
@@ -43,6 +41,8 @@
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="email-body">
     <tr>
         <td class="email-outer" align="center">
+            {# Outlook desktop ignores max-width: a fixed-width ghost table caps the card there. #}
+            <!--[if mso]><table role="presentation" width="480" cellpadding="0" cellspacing="0" align="center"><tr><td><![endif]-->
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="email-container">
                 <tr>
                     <td class="card">
@@ -69,6 +69,7 @@
                     </td>
                 </tr>
             </table>
+            <!--[if mso]></td></tr></table><![endif]-->
         </td>
     </tr>
 </table>
