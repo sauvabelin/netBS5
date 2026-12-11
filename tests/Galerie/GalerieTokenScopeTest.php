@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Galerie;
 
+use App\Model\GalerieConfig;
 use App\Tests\Support\UserFactoryTrait;
 use Lexik\Bundle\JWTAuthenticationBundle\Encoder\JWTEncoderInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -26,6 +27,12 @@ final class GalerieTokenScopeTest extends WebTestCase
     protected function setUp(): void
     {
         $this->client = static::createClient();
+
+        // The directory endpoint lists the galerie root, absent on a fresh checkout (CI).
+        $root = static::getContainer()->get(GalerieConfig::class)->getFullMappedDirectory();
+        if (!is_dir($root)) {
+            mkdir($root, 0777, true);
+        }
     }
 
     public function test_galerie_token_works_only_on_galerie_routes(): void
