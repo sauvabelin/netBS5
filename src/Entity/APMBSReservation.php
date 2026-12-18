@@ -268,6 +268,30 @@ class APMBSReservation {
     }
 
     /**
+     * Start as a point in time, for whatever needs one (Google Calendar, dates sent to a browser).
+     *
+     * getStart() is the time on the clock at the cabane and carries no usable timezone: formatted with
+     * an offset, it is labelled with the server's timezone and lands one or two hours off.
+     */
+    public function getStartInstant(): \DateTimeImmutable
+    {
+        return self::atCabane($this->start);
+    }
+
+    /**
+     * End as a point in time, see getStartInstant().
+     */
+    public function getEndInstant(): \DateTimeImmutable
+    {
+        return self::atCabane($this->end);
+    }
+
+    private static function atCabane(\DateTime $clockTime): \DateTimeImmutable
+    {
+        return new \DateTimeImmutable($clockTime->format('Y-m-d H:i:s'), new \DateTimeZone(Cabane::TIMEZONE));
+    }
+
+    /**
      * @return string
      */
     public function getPrenom(): string
