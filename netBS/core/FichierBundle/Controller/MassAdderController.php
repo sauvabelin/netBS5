@@ -39,11 +39,11 @@ class MassAdderController extends MassUpdaterController
             return $this->redirectToRoute('netbs.core.home.dashboard');
         }
 
-        $data       = json_decode($request->get('data'), true);
+        $data       = json_decode($request->request->get('data'), true);
         $items      = [];
 
 
-        if($request->get('form') === null) {
+        if(!$request->request->has('form')) {
 
             $updatedClass   = $data[self::CLASS_KEY];
 
@@ -66,7 +66,7 @@ class MassAdderController extends MassUpdaterController
         }
 
         else {
-            $updatedClass   = base64_decode($request->get('form')[self::CLASS_KEY]);
+            $updatedClass   = base64_decode($request->request->all('form')[self::CLASS_KEY]);
         }
 
         $formData   = [

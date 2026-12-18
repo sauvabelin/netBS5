@@ -1,13 +1,22 @@
-<h1>Une sale erreur s'est produite!</h1>
-<h2>
-    Désolé, le système a rencontré une erreur fatale et ne s'en est pas
-    remis. Si vous souhaitez aider votre dévoué chef comm', vous pouvez
-    copier coller le texte ci-dessous et le lui transmettre, merci :)
-</h2>
-
-<code>
-    {{ exception.message }}
-    <pre>
-        {{ exception.traceAsString  }}
-    </pre>
-</code>
+{#
+    Deliberately standalone (no layout, no DB, no menu): this page is shown
+    when something is already broken, so it must not be able to fail itself.
+    Never print the exception here — prod details belong in the logs.
+#}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Erreur</title>
+</head>
+<body style="font-family: sans-serif; max-width: 40em; margin: 4em auto; padding: 0 1em;">
+    <h1>Une sale erreur s'est produite!</h1>
+    <p>
+        Désolé, le système a rencontré une erreur et ne s'en est pas remis.
+        L'erreur a été enregistrée. Si le problème persiste, contactez votre
+        dévoué chef comm' en lui indiquant l'heure et ce que vous étiez en
+        train de faire. Merci :)
+    </p>
+</body>
+</html>

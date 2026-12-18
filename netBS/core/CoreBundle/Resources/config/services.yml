@@ -148,21 +148,12 @@ services:
         tags:
             - { name: netbs.searcher.binder }
 
-    NetBS\CoreBundle\Subscriber\DoctrineMapperSubscriber:
-        tags:
-            - { name: doctrine.event_subscriber }
-
-    NetBS\CoreBundle\Subscriber\DoctrineUserConstraintSubscriber:
-        tags:
-            - { name: doctrine.event_subscriber }
-
-    NetBS\CoreBundle\Subscriber\AuditLogSubscriber:
-        tags:
-            - { name: doctrine.event_subscriber }
-
-    NetBS\CoreBundle\Subscriber\CascadeSoftDeleteSubscriber:
-        tags:
-            - { name: doctrine.event_subscriber }
+    # Doctrine listeners: events and priorities are declared on the classes
+    # (#[AsDoctrineListener], see DoctrineListenerPriority).
+    NetBS\CoreBundle\Subscriber\DoctrineMapperSubscriber: ~
+    NetBS\CoreBundle\Subscriber\DoctrineUserConstraintSubscriber: ~
+    NetBS\CoreBundle\Subscriber\AuditLogSubscriber: ~
+    NetBS\CoreBundle\Subscriber\CascadeSoftDeleteSubscriber: ~
 
     NetBS\CoreBundle\Profiler\NetBSCollector:
         tags:

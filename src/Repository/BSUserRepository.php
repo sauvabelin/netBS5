@@ -27,6 +27,27 @@ class BSUserRepository extends ServiceEntityRepository
     }
 
     /**
+     * Users mail can be sent to on behalf of their membre: active, linked to a
+     * membre, with an email. Membres come with their attributions, groupes
+     * and fonctions, which membre rules read (as for the LDAP computed groups).
+     *
+     * @return BSUser[]
+     */
+    public function findMailableWithMembre(): array
+    {
+        return $this->createQueryBuilder('u')
+            ->addSelect('m', 'a', 'ag', 'af')
+            ->join('u.membre', 'm')
+            ->leftJoin('m.attributions', 'a')
+            ->leftJoin('a.groupe', 'ag')
+            ->leftJoin('a.fonction', 'af')
+            ->where('u.isActive = true')
+            ->andWhere("u.email IS NOT NULL AND u.email <> ''")
+            ->getQuery()
+            ->getResult();
+    }
+
+    /**
      * Whether any user other than $exceptId (soft-deleted ones included, they
      * still hold their unique index slots) uses one of $handles as username or
      * login username.

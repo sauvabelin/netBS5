@@ -142,8 +142,8 @@ class ApiAPMBSController extends AbstractController
      */
     #[Route('/cabane-monthly-events/{id}', name: 'apmbs.api.cabane_calendar')]
     public function monthlyEventsAction(Request $request, Cabane $cabane, EntityManagerInterface $em, GoogleCalendarManager $gcm) {
-        $rawStart = $request->get('start');
-        $rawEnd = $request->get('end');
+        $rawStart = $request->query->get('start');
+        $rawEnd = $request->query->get('end');
         if (!is_string($rawStart) || !is_string($rawEnd) || $rawStart === '' || $rawEnd === '') {
             return $this->badRequest("Parameters 'start' and 'end' are required");
         }

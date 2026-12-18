@@ -61,7 +61,7 @@ class ApiGalerieController extends AbstractController
     #[Route('/api/v1/public/netBS/galerie/directory', name: 'ovesco.galerie.public_api.directory')]
     public function publicAccessAction(Request $request, ParameterManager $manager, GalerieConfig $config, SerializerInterface $serializer) {
 
-        $token          = $request->headers->get('x-authorization');
+        $token          = (string) $request->headers->get('x-authorization');
         $token          = str_replace("Bearer ", "", $token);
         // not configured: nobody gets in (an empty list would let an empty token through)
         $actualToken    = trim((string) $manager->getValue('galerie', 'parent_token', false));
@@ -86,7 +86,7 @@ class ApiGalerieController extends AbstractController
      */
     private function generateDirectoryResponse(Request $request, GalerieConfig $config, SerializerInterface $serializer) {
 
-        $realPath       = Directory::resolveHashPath($config->getFullMappedDirectory(), (string) $request->get('path'));
+        $realPath       = Directory::resolveHashPath($config->getFullMappedDirectory(), (string) $request->query->get('path'));
 
         if(!is_dir($realPath))
             throw $this->createNotFoundException("Directory with path $realPath not found");
@@ -98,7 +98,7 @@ class ApiGalerieController extends AbstractController
             'name'          => $directory->getName(),
             'path'          => $directory->getRelativePath(),
             'hashPath'      => $directory->getHashPath(),
-            'description'   => $parser->text($directory->getDescription()),
+            'description'   => $parser->text((string) $directory->getDescription()),
             'thumbnail'     => $directory->getThumbnail(),
             'children'      => $directory->getChildren(),
             'medias'        => $directory->getMedias()

@@ -2,7 +2,7 @@
 
 namespace App\Listener;
 
-use Doctrine\ORM\Event\LifecycleEventArgs;
+use Doctrine\ORM\Event\PostLoadEventArgs;
 use App\Entity\BSMembre;
 use App\Settings\BsReferences;
 
@@ -12,8 +12,8 @@ class DoctrineMembreAdabsIdListener
     {
     }
 
-    public function postLoad(LifecycleEventArgs $args) {
-        $entity = $args->getEntity();
+    public function postLoad(PostLoadEventArgs $args): void {
+        $entity = $args->getObject();
         if (!$entity instanceof BSMembre)
             return;
 

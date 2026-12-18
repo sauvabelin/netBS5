@@ -105,8 +105,11 @@ abstract class BaseGeniteur extends Personne implements EqualInterface
     }
 
     /**
+     * Only serialized through BaseFamille::$geniteurs, where the famille is set.
+     *
      * @return string
      */
+    #[Groups(['familleGeniteurs'])]
     public function getVisualNom() {
 
         return empty($this->nom)

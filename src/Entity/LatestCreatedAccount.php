@@ -47,7 +47,7 @@ class LatestCreatedAccount
      * @param \App\Entity\BSUser|null $user
      * @return LatestCreatedAccount
      */
-    public function setUser(BSUser $user = null)
+    public function setUser(?BSUser $user = null)
     {
         $this->user = $user;
 

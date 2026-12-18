@@ -1,0 +1,11 @@
+{% extends '@NetBSCore/mailer/layout.txt.twig' %}
+
+{% block content %}
+Bonjour {{ user }},
+
+{{ sentence }}
+
+Compte : {{ user.loginUsername }}
+
+Si vous n'êtes pas à l'origine de ce changement, contactez it@sauvabelin.ch immédiatement.
+{% endblock %}

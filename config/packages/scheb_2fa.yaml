@@ -1,0 +1,51 @@
+# scheb/2fa — optional two-factor login (docs/superpowers/specs/2026-12-10-two-factor-security-update-design.md).
+# Firewall side (form/check paths, CSRF, success handler) lives in security.yaml.
+scheb_two_factor:
+    # Password logins only: remember-me and the Galerie JWT never ask for a code.
+    security_tokens:
+        - Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken
+        - Symfony\Component\Security\Http\Authenticator\Token\PostAuthenticationToken
+
+    # A TOTP/email code is single-use inside its validity window (scheb throws
+    # ReusedTwoFactorCodeException). Must persist across requests: cache.app (filesystem in prod).
+    code_reuse_cache: cache.app
+    code_reuse_cache_duration: 90
+
+    # RFC 6238, SHA1 / 6 digits / 30 s (BaseUser::getTotpAuthenticationConfiguration()).
+    # No server_name: the app's entry is labelled "netBS Sauvabelin: <login>".
+    totp:
+        enabled: true
+        issuer: 'NetBS'
+        leeway: 0
+        template: '@NetBSSecure/two_factor/form.html.twig'
+
+    # 6-digit code, valid 10 minutes (BaseUser::EMAIL_AUTH_CODE_TTL), account address only.
+    email:
+        enabled: true
+        digits: 6
+        mailer: NetBS\SecureBundle\TwoFactor\SecurityMailer
+        template: '@NetBSSecure/two_factor/form.html.twig'
+
+    backup_codes:
+        enabled: true
+        manager: NetBS\SecureBundle\TwoFactor\BackupCodeManager
+
+    # "Faire confiance à ce navigateur pendant 30 jours". Revoked by bumping BaseUser::$trustedVersion.
+    trusted_device:
+        enabled: true
+        lifetime: 2592000
+        extend_lifetime: false
+        key: '%env(TWO_FACTOR_TRUSTED_KEY)%'
+        cookie_secure: true
+        cookie_same_site: lax
+        cookie_path: /
+
+when@dev:
+    scheb_two_factor:
+        trusted_device:
+            cookie_secure: false
+
+when@test:
+    scheb_two_factor:
+        trusted_device:
+            cookie_secure: false

@@ -161,6 +161,32 @@ final class FirstLoginTest extends WebTestCase
         $this->assertTrue(static::getContainer()->get(UserPasswordHasherInterface::class)->isPasswordValid($user, self::INITIAL_PASSWORD));
     }
 
+    public function test_a_new_email_at_first_login_is_unverified_and_stops_email_codes(): void
+    {
+        $user = $this->persistUser($this->client, 'firstlogin-2fa', 'firstlogin-2fa-old@example.test', self::INITIAL_PASSWORD, ['ROLE_USER']);
+        $user->setNewPasswordRequired(true);
+        $user->markEmailVerified(new \DateTimeImmutable('-1 day'))->setEmailAuthEnabled(true);
+        $secret = $this->enableTotp($this->client, $user);
+
+        $this->passwordLogin($this->client, 'firstlogin-2fa', self::INITIAL_PASSWORD);
+        $this->submitTwoFactorCode($this->client, $this->totpCode($secret));
+        $this->client->enableProfiler();
+        $this->submitFirstLogin(self::NEW_PASSWORD, 'firstlogin-2fa-new@example.test');
+        $this->assertResponseRedirects();
+
+        $toOld = array_filter(
+            $this->getMailerMessages(),
+            fn ($m) => in_array('firstlogin-2fa-old@example.test', array_map(fn ($a) => $a->getAddress(), $m->getTo()), true),
+        );
+        $this->assertCount(1, $toOld);
+
+        $user = $this->reload('firstlogin-2fa');
+        $this->assertSame('firstlogin-2fa-new@example.test', $user->getEmail());
+        $this->assertFalse($user->isEmailVerified());
+        $this->assertFalse($user->isEmailAuthEnabled());
+        $this->assertTrue($user->isTotpAuthenticationEnabled());
+    }
+
     public function test_an_account_without_a_temporary_password_is_sent_on(): void
     {
         $this->client->loginUser($this->persistUser($this->client, 'firstlogin-normal', roles: ['ROLE_USER']), 'netbs');

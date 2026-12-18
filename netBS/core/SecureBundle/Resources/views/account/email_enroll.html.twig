@@ -1,0 +1,42 @@
+{% extends '@NetBSSecure/account/_page.html.twig' %}
+
+{% block page_title %}Activer les codes par email{% endblock %}
+
+{% block page_body %}
+    <p class="text-muted">
+        À chaque connexion, un code à 6 chiffres sera envoyé à <strong>{{ user.email }}</strong>,
+        valable 10 minutes. Pour l'activer, confirmez que vous recevez bien ces codes.
+    </p>
+
+    {% if error %}
+        <div class="alert alert-danger">{{ error }}</div>
+    {% endif %}
+
+    {% if code_sent %}
+        <form method="post" action="{{ path('netbs.secure.account.email_enroll') }}" data-turbo="false">
+            <input type="hidden" name="_token" value="{{ csrf_token('email_enroll') }}">
+            <input type="hidden" name="action" value="confirmer">
+            <div class="mb-3">
+                <label for="email-code" class="form-label">Code reçu par email</label>
+                <div data-controller="otp-input">
+                    <input type="text" id="email-code" name="code" class="form-control{{ error ? ' is-invalid' }}" inputmode="numeric"
+                           autocomplete="one-time-code" pattern="[0-9 ]*" maxlength="7" required autofocus
+                           data-otp-input-target="input">
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary">Activer</button>
+            <a href="{{ path('netbs.secure.user.account_page') }}" class="btn btn-link">Annuler</a>
+        </form>
+    {% endif %}
+
+    <form method="post" action="{{ path('netbs.secure.account.email_enroll') }}" data-turbo="false" class="{{ code_sent ? 'mt-3' : '' }}">
+        <input type="hidden" name="_token" value="{{ csrf_token('email_enroll') }}">
+        <input type="hidden" name="action" value="envoyer">
+        {% if code_sent %}
+            <button type="submit" class="btn btn-link btn-sm p-0">Renvoyer un code</button>
+        {% else %}
+            <button type="submit" class="btn btn-primary">Envoyer le code</button>
+            <a href="{{ path('netbs.secure.user.account_page') }}" class="btn btn-link">Annuler</a>
+        {% endif %}
+    </form>
+{% endblock %}

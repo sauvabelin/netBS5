@@ -29,9 +29,7 @@ services:
         tags:
             - { name: netbs.select2_provider }
 
-    Ovesco\FacturationBundle\Subscriber\DoctrineDebiteurSubscriber:
-        tags:
-            - { name: doctrine.event_subscriber }
+    Ovesco\FacturationBundle\Subscriber\DoctrineDebiteurSubscriber: ~
 
     Ovesco\FacturationBundle\Exporter\CSVPaiements:
         tags:

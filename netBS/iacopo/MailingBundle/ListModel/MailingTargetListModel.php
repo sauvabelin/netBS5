@@ -3,7 +3,9 @@
 namespace Iacopo\MailingBundle\ListModel;
 
 use Iacopo\MailingBundle\Entity\MailingTarget;
+use Iacopo\MailingBundle\Service\BrokenMailingRuleException;
 use Iacopo\MailingBundle\Service\MailingTargetResolver;
+use NetBS\CoreBundle\Rule\RuleDescriber;
 use NetBS\CoreBundle\Utils\Traits\EntityManagerTrait;
 use NetBS\CoreBundle\Utils\Traits\RouterTrait;
 use NetBS\ListBundle\Column\ClosureColumn;
@@ -17,7 +19,7 @@ class MailingTargetListModel extends BaseListModel
     private $mailingListId;
     private $targetResolver;
 
-    public function __construct(MailingTargetResolver $targetResolver)
+    public function __construct(MailingTargetResolver $targetResolver, private readonly RuleDescriber $ruleDescriber)
     {
         $this->targetResolver = $targetResolver;
     }
@@ -70,6 +72,8 @@ class MailingTargetListModel extends BaseListModel
                             return "<span class='badge text-bg-warning'>Rôle</span>";
                         case MailingTarget::TYPE_LIST:
                             return "<span class='badge text-bg-dark'>Liste</span>";
+                        case MailingTarget::TYPE_RULE:
+                            return "<span class='badge text-bg-light border'>Règle</span>";
                         default:
                             return "<span class='badge text-bg-secondary'>Inconnu</span>";
                     }
@@ -77,12 +81,21 @@ class MailingTargetListModel extends BaseListModel
             ])
             ->addColumn("Destinataire", null, ClosureColumn::class, [
                 ClosureColumn::CLOSURE => function(MailingTarget $target) {
-                    $details = $this->targetResolver->getTargetDetails($target);
-                    $display = htmlspecialchars($details['display'], ENT_QUOTES, 'UTF-8');
-                    $count = (int)$details['count'];
+                    $label = $target->getType() === MailingTarget::TYPE_RULE
+                        ? $this->ruleDescriber->describe($target->getTargetRuleJson(), 'membre')
+                        : $target->getDisplayValue();
+                    $display = htmlspecialchars($label, ENT_QUOTES, 'UTF-8');
+
+                    try {
+                        $emails = $this->targetResolver->resolveTarget($target);
+                    } catch (BrokenMailingRuleException $e) {
+                        $error = htmlspecialchars($e->getMessage(), ENT_QUOTES, 'UTF-8');
+                        return "{$display}<span class='badge text-bg-danger ms-2' title='{$error}' data-bs-toggle='tooltip'>Règle invalide</span>";
+                    }
+                    $count = count($emails);
                     $emails = array_map(function($email) {
                         return htmlspecialchars($email, ENT_QUOTES, 'UTF-8');
-                    }, $details['emails']);
+                    }, $emails);
                     $emailsList = implode("\n", $emails);
 
                     $countBadge = $count > 0
@@ -102,8 +115,16 @@ class MailingTargetListModel extends BaseListModel
                     $editUrl = htmlspecialchars($this->router->generate('iacopo.mailing.target.edit', ['id' => $target->getId()]), ENT_QUOTES, 'UTF-8');
                     $deleteUrl = htmlspecialchars($this->router->generate('iacopo.mailing.target.delete', ['id' => $target->getId()]), ENT_QUOTES, 'UTF-8');
 
+                    $edit = '';
+                    if ($target->getType() === MailingTarget::TYPE_RULE) {
+                        $edit = "<button type=\"button\" class=\"btn btn-sm btn-outline-secondary me-1\" title=\"Modifier la règle\"
+                            data-controller=\"modal\" data-modal-url-value=\"{$editUrl}\" data-action=\"click->modal#open\">
+                            <i class=\"fas fa-edit\"></i>
+                        </button>";
+                    }
+
                     return "
-                        <a href=\"{$deleteUrl}\" class=\"btn btn-sm btn-danger\" title=\"Supprimer\"
+                        {$edit}<a href=\"{$deleteUrl}\" class=\"btn btn-sm btn-danger\" title=\"Supprimer\"
                            data-turbo-method=\"post\" data-turbo-confirm=\"Supprimer ce destinataire ?\">
                             <i class=\"fas fa-trash\"></i>
                         </a>

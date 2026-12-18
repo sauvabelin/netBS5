@@ -2,9 +2,10 @@
 
 namespace NetBS\CoreBundle\Subscriber;
 
-use Doctrine\Common\EventSubscriber;
-use Doctrine\ORM\Event\LoadClassMetadataEventArgs;
+use Doctrine\Bundle\DoctrineBundle\Attribute\AsDoctrineListener;
 use Doctrine\ORM\Events;
+use NetBS\CoreBundle\Utils\DoctrineListenerPriority;
+use Doctrine\ORM\Event\LoadClassMetadataEventArgs;
 use NetBS\CoreBundle\Entity\DynamicList;
 use NetBS\CoreBundle\Entity\ExportConfiguration;
 use NetBS\CoreBundle\Entity\AuditLog;
@@ -12,7 +13,8 @@ use NetBS\CoreBundle\Entity\Notification;
 use NetBS\CoreBundle\Entity\UserLog;
 use NetBS\SecureBundle\Service\SecureConfig;
 
-class DoctrineMapperSubscriber implements EventSubscriber
+#[AsDoctrineListener(event: Events::loadClassMetadata, priority: DoctrineListenerPriority::BEFORE_GEDMO)]
+class DoctrineMapperSubscriber
 {
     protected $secureConfig;
 
@@ -21,14 +23,7 @@ class DoctrineMapperSubscriber implements EventSubscriber
         $this->secureConfig = $secureConfig;
     }
 
-    public function getSubscribedEvents()
-    {
-        return [
-            Events::loadClassMetadata
-        ];
-    }
-
-    public function loadClassMetadata(LoadClassMetadataEventArgs $eventArgs) {
+    public function loadClassMetadata(LoadClassMetadataEventArgs $eventArgs): void {
 
         switch($eventArgs->getClassMetadata()->getName()) {
 

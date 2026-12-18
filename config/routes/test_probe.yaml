@@ -1,0 +1,8 @@
+# Test-only: a non-galerie route under the API prefix, so tests can check that
+# a galerie token is refused by access_control (no such route exists otherwise).
+when@test:
+    test_api_probe:
+        path: /api/v1/netBS/test-probe
+        controller: Symfony\Bundle\FrameworkBundle\Controller\RedirectController::urlRedirectAction
+        defaults:
+            path: /

@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace NetBS\SecureBundle\Controller;
 
-use Doctrine\ORM\EntityManagerInterface;
 use NetBS\SecureBundle\Event\UserPasswordChangeEvent;
 use NetBS\SecureBundle\EventSubscriber\FirstLoginGuard;
 use NetBS\SecureBundle\Form\FirstLoginType;
 use NetBS\SecureBundle\Mapping\BaseUser;
 use NetBS\SecureBundle\Model\ChangePassword;
 use NetBS\SecureBundle\Service\UserManager;
+use NetBS\SecureBundle\TwoFactor\TwoFactorManager;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\Form\FormError;
@@ -30,9 +30,9 @@ class FirstLoginController extends AbstractController
     public function firstLoginAction(
         Request $request,
         UserManager $manager,
-        EntityManagerInterface $em,
         UserPasswordHasherInterface $hasher,
         EventDispatcherInterface $dispatcher,
+        TwoFactorManager $twoFactor,
     ): Response {
         $user = $this->getUser();
         if (!$user instanceof BaseUser || !$user->mustChangePassword()) {
@@ -47,16 +47,19 @@ class FirstLoginController extends AbstractController
 
             // Checked before touching the user: the logged-in user is saved back into the
             // session at the end of the request, even when nothing was flushed.
-            if ($email !== null && $this->emailTakenByAnother($em, $user, $email)) {
+            if ($email !== null && $manager->isEmailTakenByAnother($user, $email)) {
                 $form->get('email')->addError(new FormError('Cette adresse email est déjà utilisée.'));
             } else {
                 $newPassword = $form->getData()->getNewPassword();
+                $oldEmail    = $user->getEmail();
                 $user->setEmail($email);
                 $user->setPassword($hasher->hashPassword($user, $newPassword));
                 $user->setPasswordChangedAt(new \DateTimeImmutable());
                 $manager->updateUser($user);
                 // Clears the temporary-password flag and the stored initial password.
                 $dispatcher->dispatch(new UserPasswordChangeEvent($user, $newPassword), UserPasswordChangeEvent::NAME);
+                // A new address here is unproven: unverified, no email codes until verified.
+                $twoFactor->onFirstLoginEmailChange($user, $oldEmail);
 
                 return $this->redirect($this->target($request));
             }
@@ -65,15 +68,8 @@ class FirstLoginController extends AbstractController
         return $this->render('@NetBSSecure/first_login/first_login.html.twig', [
             'form'     => $form->createView(),
             // The name typed on the login form, for password managers.
-            'username' => $user->getLoginUsername() ?? $user->getUserIdentifier(),
+            'username' => $user->getDisplayUsername(),
         ], new Response('', $form->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
-    }
-
-    private function emailTakenByAnother(EntityManagerInterface $em, BaseUser $user, string $email): bool
-    {
-        $owner = $em->getRepository(get_class($user))->findOneBy(['email' => $email]);
-
-        return $owner !== null && $owner->getId() !== $user->getId();
     }
 
     /** Where the user was heading when the guard stopped them; a local path only. */

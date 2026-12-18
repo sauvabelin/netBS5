@@ -1,0 +1,43 @@
+{% extends '@NetBSSecure/account/_page.html.twig' %}
+
+{% block page_title %}Activer l'application d'authentification{% endblock %}
+
+{% block page_body %}
+    <p class="text-muted">
+        Installez une application d'authentification compatible TOTP, par exemple
+        <strong>Ente Auth</strong> ou <strong>2FAS</strong> (Android/iOS), <strong>Aegis</strong> (Android),
+        <strong>Google</strong> ou <strong>Microsoft Authenticator</strong>. Si vous utilisez déjà un
+        gestionnaire de mots de passe (Bitwarden, 1Password, KeePassXC), il peut aussi générer ces codes.
+        L'application affiche un code à 6 chiffres qui change toutes les 30 secondes. Il vous sera demandé
+        à chaque connexion, en plus du mot de passe.
+    </p>
+    <p class="small text-muted">
+        Conseil&nbsp;: choisissez une application qui sauvegarde vos codes, pour ne pas perdre l'accès
+        si vous changez de téléphone.
+    </p>
+
+    <h2 class="h6 mt-4">1. Scannez ce code QR avec l'application</h2>
+    <div class="text-center my-3">
+        <img src="{{ qr }}" alt="Code QR à scanner" width="220" height="220">
+    </div>
+    <p class="small text-muted mb-1">Impossible de scanner ? Saisissez cette clé dans l'application&nbsp;:</p>
+    <p><code class="fs-6 user-select-all" data-totp-secret="{{ secret }}">{{ secret|split('')|batch(4)|map(b => b|join)|join(' ') }}</code></p>
+
+    <h2 class="h6 mt-4">2. Saisissez le code affiché par l'application</h2>
+    {% if error %}
+        <div class="alert alert-danger">{{ error }}</div>
+    {% endif %}
+    <form method="post" action="{{ path('netbs.secure.account.totp_enroll') }}" data-turbo="false">
+        <input type="hidden" name="_token" value="{{ csrf_token('totp_enroll') }}">
+        <div class="mb-3">
+            <label for="totp-code" class="form-label">Code à 6 chiffres</label>
+            <div data-controller="otp-input">
+                <input type="text" id="totp-code" name="code" class="form-control{{ error ? ' is-invalid' }}" inputmode="numeric"
+                       autocomplete="one-time-code" pattern="[0-9 ]*" maxlength="7" required autofocus
+                       data-otp-input-target="input">
+            </div>
+        </div>
+        <button type="submit" class="btn btn-primary">Activer</button>
+        <a href="{{ path('netbs.secure.user.account_page') }}" class="btn btn-link">Annuler</a>
+    </form>
+{% endblock %}

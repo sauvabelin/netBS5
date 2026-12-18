@@ -9,7 +9,7 @@ use Symfony\Component\Validator\Exception\UnexpectedTypeException;
 
 class ValidMailingTargetValidator extends ConstraintValidator
 {
-    public function validate($value, Constraint $constraint)
+    public function validate($value, Constraint $constraint): void
     {
         if (!$constraint instanceof ValidMailingTarget) {
             throw new UnexpectedTypeException($constraint, ValidMailingTarget::class);
@@ -46,6 +46,11 @@ class ValidMailingTargetValidator extends ConstraintValidator
             MailingTarget::TYPE_LIST => [
                 'getter' => 'getTargetList',
                 'field' => 'liste',
+                'isEmpty' => function($val) { return $val === null; }
+            ],
+            MailingTarget::TYPE_RULE => [
+                'getter' => 'getTargetRule',
+                'field' => 'règle',
                 'isEmpty' => function($val) { return $val === null; }
             ],
         ];

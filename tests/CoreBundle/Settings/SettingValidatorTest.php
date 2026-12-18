@@ -74,6 +74,16 @@ final class SettingValidatorTest extends KernelTestCase
         $this->assertNull($this->validator->validate($choice, 'd.m.Y'));
     }
 
+    public function test_multi_choice_accepts_only_known_values(): void
+    {
+        // choices given as a closure, as for the role list read from the database
+        $multi = $this->definition(SettingType::MultiChoice, choices: fn() => ['ROLE_A' => 'ROLE_A', 'ROLE_B' => 'ROLE_B']);
+
+        $this->assertNull($this->validator->validate($multi, 'ROLE_A,ROLE_B'));
+        $this->assertNotNull($this->validator->validate($multi, 'ROLE_A,ROLE_GONE'));
+        $this->assertNotNull($this->validator->validate($multi, ' , '));
+    }
+
     public function test_rule_setting(): void
     {
         $rule = $this->definition(SettingType::Rule, context: 'test');

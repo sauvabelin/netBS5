@@ -23,8 +23,8 @@ class DashboardCalendarController extends AbstractController
     #[Route('/dashboard/calendar-events', name: 'sauvabelin.dashboard.calendar_events')]
     public function calendarEventsAction(Request $request, GoogleCalendarManager $gcm, CacheInterface $cache): JsonResponse
     {
-        $start = new \DateTimeImmutable($request->get('start', 'first day of this month'));
-        $end   = new \DateTimeImmutable($request->get('end', 'last day of next month'));
+        $start = new \DateTimeImmutable($request->query->get('start', 'first day of this month'));
+        $end   = new \DateTimeImmutable($request->query->get('end', 'last day of next month'));
 
         $events = $cache->get(
             $this->cacheKeyFor($start, $end),

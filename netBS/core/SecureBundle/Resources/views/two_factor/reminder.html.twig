@@ -1,0 +1,44 @@
+{#
+    Shown after login to holders of a sensitive role without 2FA (TwoFactorReminderController).
+    The setup opens in a new tab so the sign-in in this one (netBS or a service) is not lost.
+#}
+{% extends '@NetBSAuth/layout/auth.layout.twig' %}
+
+{% block head %}
+    <meta name="turbo-cache-control" content="no-cache">
+{% endblock %}
+
+{% block title %}Protège ton compte{% endblock %}
+
+{% block card_header %}
+    <h5 class="card-title mb-0 py-2"><i class="fas fa-shield-alt me-2 text-warning"></i>Protège ton compte</h5>
+{% endblock %}
+
+{% block card_body %}
+    <p>
+        Ton compte a des droits étendus. Si quelqu'un obtient ton mot de passe, il peut accéder aux
+        données de toute la brigade.
+    </p>
+    <div class="alert alert-warning py-2">
+        La <strong>double authentification</strong> deviendra bientôt <strong>obligatoire</strong> pour ces comptes.
+    </div>
+    <p>Active-la maintenant, cela prend 2 minutes.</p>
+
+    {# Opens the setup in a new tab and, in this one, carries on to where the login was heading. #}
+    <a href="{{ path(account_route) }}" target="_blank" rel="noopener" class="btn btn-primary w-100 mb-2"
+       id="twoFactorSetup">
+        <i class="fas fa-external-link-alt me-1"></i> Configurer la double authentification
+    </a>
+    <a href="{{ continue_url }}" class="btn btn-outline-secondary w-100" id="twoFactorContinue" data-turbo="false">
+        Continuer sans double authentification
+    </a>
+    <script>
+        // The browser opens the new tab from the click itself; only then leave this page.
+        document.getElementById('twoFactorSetup').addEventListener('click', () => setTimeout(() =>
+            window.location.assign(document.getElementById('twoFactorContinue').href)));
+    </script>
+
+    {% if roles is not empty %}
+        <p class="small text-muted mt-3 mb-0">Rôles concernés : {{ roles|join(', ') }}</p>
+    {% endif %}
+{% endblock %}

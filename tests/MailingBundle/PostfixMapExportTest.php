@@ -24,6 +24,8 @@ use Symfony\Component\HttpFoundation\Request;
 
 class PostfixMapExportTest extends TestCase
 {
+    use \App\Tests\Support\RealRuleEngineTrait;
+
     public function test_builds_sorted_expanded_map_and_reports_skipped_entries(): void
     {
         $chefs = $this->list(1, 'Chefs', 'Chefs@Sauvabelin.ch', ['cheftaine@sauvabelin.ch']);
@@ -111,7 +113,7 @@ class PostfixMapExportTest extends TestCase
 
     public function test_resolver_skips_inactive_nested_lists_and_accounts(): void
     {
-        $resolver = new MailingTargetResolver($this->createMock(EntityManagerInterface::class), new NullLogger());
+        $resolver = new MailingTargetResolver($this->createMock(EntityManagerInterface::class), new NullLogger(), $this->fichierRuleEvaluator(), $this->fichierRuleValidatorWithoutEntities());
 
         $nested = $this->list(2, 'Off', 'off@sauvabelin.ch');
         $nested->addTarget((new MailingTarget())->setType(MailingTarget::TYPE_EMAIL)->setTargetEmail('nested@example.com'));

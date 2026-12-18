@@ -22,7 +22,7 @@ final class PreRenderLayoutListener
     public function preRender(PreRenderLayoutEvent $event): void
     {
         $request = $this->requestStack->getCurrentRequest();
-        if ($request === null || $request->get('_route') !== 'netbs.core.home.dashboard') {
+        if ($request === null || $request->attributes->get('_route') !== 'netbs.core.home.dashboard') {
             return;
         }
 

@@ -131,6 +131,10 @@ class Directory
         $currentRealPath = $root;
         $currentPath = $root;
         foreach (explode('/', $hashPath) as $pathPart) {
+            // Missing directory (e.g. no galerie on this host): the caller answers 404.
+            if (!is_dir($currentRealPath)) {
+                break;
+            }
             foreach (scandir($currentRealPath) as $possibleDir) {
                 // '..' hashes to itself and would climb out of the galerie root.
                 if ($possibleDir === '.' || $possibleDir === '..') {

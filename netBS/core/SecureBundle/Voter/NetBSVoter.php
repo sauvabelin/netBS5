@@ -4,6 +4,7 @@ namespace NetBS\SecureBundle\Voter;
 
 use Doctrine\Common\Util\ClassUtils;
 use NetBS\SecureBundle\Mapping\BaseUser;
+use Scheb\TwoFactorBundle\Security\Authentication\Token\TwoFactorTokenInterface;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 
@@ -56,6 +57,10 @@ abstract class NetBSVoter extends Voter
      */
     protected function voteOnAttribute(string $attribute, mixed $subject, TokenInterface $token): bool
     {
+        // Password typed, 2FA code still pending: no rights yet.
+        if ($token instanceof TwoFactorTokenInterface)
+            return false;
+
         $user   = $token->getUser();
 
         if(!$user instanceof BaseUser || $user->mustChangePassword())

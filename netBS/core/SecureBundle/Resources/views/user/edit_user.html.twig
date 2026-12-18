@@ -1,0 +1,47 @@
+{% extends '@NetBSCore/layout/backend.layout.twig' %}
+
+{% block main %}
+
+    <div class="container">
+
+        {% include '@NetBSCore/includes/header.include.twig' with { header: header } %}
+
+        <div class="card mb-3">
+            <div class="card-body">
+                {{ form_start(form) }}
+                {{ form_errors(form) }}
+                {{ form_rest(form) }}
+
+                <button class="btn btn-primary">Valider</button>
+                {{ form_end(form) }}
+            </div>
+        </div>
+
+        <div class="card mb-3">
+            <div class="card-header">
+                <h5 class="card-title">Validation en deux étapes</h5>
+            </div>
+            <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div>
+                    {% if two_factor_methods is empty %}
+                        <span class="badge bg-secondary">Désactivée</span>
+                    {% else %}
+                        <span class="badge bg-success">Activée</span>
+                        {% if 'totp' in two_factor_methods %}<span class="badge bg-light text-dark">Application</span>{% endif %}
+                        {% if 'email' in two_factor_methods %}<span class="badge bg-light text-dark">Email</span>{% endif %}
+                        <span class="text-muted small ms-2">{{ remaining_codes }} code{{ remaining_codes != 1 ? 's' : '' }} de secours restant{{ remaining_codes != 1 ? 's' : '' }}</span>
+                    {% endif %}
+                </div>
+                {% if two_factor_methods is not empty or remaining_codes > 0 %}
+                    <form method="post" action="{{ path('netbs.secure.user.reset_two_factor', { id: user.id }) }}"
+                          data-turbo-confirm="Réinitialiser la validation en deux étapes de {{ user.loginUsername }} ? Ses méthodes, codes de secours et navigateurs de confiance seront supprimés, et il en sera informé par email.">
+                        <input type="hidden" name="_token" value="{{ csrf_token('reset_two_factor_' ~ user.id) }}">
+                        <button type="submit" class="btn btn-outline-danger btn-sm">Réinitialiser la 2FA</button>
+                    </form>
+                {% endif %}
+            </div>
+        </div>
+
+    </div>
+
+{% endblock %}

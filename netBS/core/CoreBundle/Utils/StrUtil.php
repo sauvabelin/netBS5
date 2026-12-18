@@ -9,6 +9,14 @@ class StrUtil
         return iconv('UTF-8', 'ISO-8859-1//TRANSLIT//IGNORE', $string);
     }
 
+    /**
+     * UTF-8 → ISO-8859-1 for FPDF; replaces the deprecated utf8_decode().
+     */
+    public static function toLatin1(?string $string): string {
+
+        return mb_convert_encoding($string ?? '', 'ISO-8859-1', 'UTF-8');
+    }
+
     public static function randomString($length = 10) {
 
         $characters         = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';

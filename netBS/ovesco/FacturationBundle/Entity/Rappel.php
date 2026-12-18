@@ -60,7 +60,7 @@ class Rappel
      *
      * @return Rappel
      */
-    public function setFacture(Facture $facture = null)
+    public function setFacture(?Facture $facture = null)
     {
         $this->facture = $facture;
 

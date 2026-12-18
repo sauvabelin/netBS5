@@ -113,13 +113,8 @@ services:
         tags:
             - { name: kernel.event_listener, event: netbs.menu.extend, method: onMenuConfigure, priority: 80 }
 
-    NetBS\FichierBundle\Subscriber\DoctrineMapperSubscriber:
-        tags:
-            - { name: doctrine.event_subscriber }
-
-    NetBS\FichierBundle\Subscriber\DoctrinePostLoadContactSubscriber:
-        tags:
-            - { name: doctrine.event_subscriber }
+    NetBS\FichierBundle\Subscriber\DoctrineMapperSubscriber: ~
+    NetBS\FichierBundle\Subscriber\DoctrinePostLoadContactSubscriber: ~
 
     NetBS\FichierBundle\Loader\AdressableLoader:
         tags:

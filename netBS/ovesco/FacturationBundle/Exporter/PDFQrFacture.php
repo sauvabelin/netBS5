@@ -3,6 +3,7 @@
 namespace Ovesco\FacturationBundle\Exporter;
 
 use NetBS\CoreBundle\Exporter\PDFPreviewer;
+use NetBS\CoreBundle\Utils\StrUtil;
 use Ovesco\FacturationBundle\Entity\Facture;
 use Ovesco\FacturationBundle\Form\QrFactureConfigType;
 use Ovesco\FacturationBundle\Model\QrFactureConfig;
@@ -95,27 +96,27 @@ class PDFQrFacture extends BaseFactureExporter
         // TITRE
         $fpdf->SetXY($left, $top + $margin);
         $fpdf->SetFont('Arial', 'B', 11);
-        $fpdf->Cell(self::DEBTOR_WIDTH - 2*$margin, 7, utf8_decode('Récépissé'));
+        $fpdf->Cell(self::DEBTOR_WIDTH - 2*$margin, 7, StrUtil::toLatin1('Récépissé'));
 
         // payable to
         $fpdf->SetXY($left, $top + $margin + 7);
         $fpdf->SetFont('Arial', 'B', 6);
-        $fpdf->Cell(self::DEBTOR_WIDTH - 2*$margin, 5, utf8_decode('Compte / Payable à'));
+        $fpdf->Cell(self::DEBTOR_WIDTH - 2*$margin, 5, StrUtil::toLatin1('Compte / Payable à'));
 
 
         $fpdf->SetXY($left, $top + $margin + 11);
         $fpdf->SetFont('Arial', '', 8);
         $fpdf->MultiCell(self::DEBTOR_WIDTH - 2*$margin, 4, implode("\n", [
-            utf8_decode($compte->getQrIban()),
-            utf8_decode($compte->getLine1()),
-            utf8_decode($compte->getLine2()),
-            utf8_decode($compte->getLine3()),
+            StrUtil::toLatin1($compte->getQrIban()),
+            StrUtil::toLatin1($compte->getLine1()),
+            StrUtil::toLatin1($compte->getLine2()),
+            StrUtil::toLatin1($compte->getLine3()),
         ]));
 
         // Reference
         $fpdf->SetXY($left, $top + $margin + 28);
         $fpdf->SetFont('Arial', 'B', 6);
-        $fpdf->Cell(self::DEBTOR_WIDTH - 2*$margin, 9, utf8_decode('Référence'));
+        $fpdf->Cell(self::DEBTOR_WIDTH - 2*$margin, 9, StrUtil::toLatin1('Référence'));
         $fpdf->SetXY($left, $top + $margin + 34);
         $fpdf->SetFont('Arial', '', 8);
         $fpdf->Cell(self::DEBTOR_WIDTH - 2*$margin, 4, $qrData->getPaymentReference()->getFormattedReference());
@@ -128,9 +129,9 @@ class PDFQrFacture extends BaseFactureExporter
         $fpdf->SetXY($left, $top + $margin + 44);
         $fpdf->SetFont('Arial', '', 8);
         $fpdf->MultiCell(self::DEBTOR_WIDTH - 2*$margin, 4, implode("\n", [
-            utf8_decode($debiteur->__toString()),
-            utf8_decode($adresse->getRue()),
-            utf8_decode($adresse->getNpa() . ' ' . $adresse->getLocalite())
+            StrUtil::toLatin1($debiteur->__toString()),
+            StrUtil::toLatin1($adresse->getRue()),
+            StrUtil::toLatin1($adresse->getNpa() . ' ' . $adresse->getLocalite())
         ]));
 
         // Currency
@@ -173,7 +174,7 @@ class PDFQrFacture extends BaseFactureExporter
         // Acceptance point
         $fpdf->SetFont('Arial', 'B', 6);
         $fpdf->SetXY($left, $top + $margin + 7 + 56 + 14);
-        $fpdf->Cell(self::DEBTOR_WIDTH - 2*$margin, 5, utf8_decode('Point de dépôt'), 0, 0, 'R');
+        $fpdf->Cell(self::DEBTOR_WIDTH - 2*$margin, 5, StrUtil::toLatin1('Point de dépôt'), 0, 0, 'R');
     }
 
     private function printPaymentPart(Facture $facture, QrBill $qrData, \FPDF $fpdf) {
@@ -257,22 +258,22 @@ class PDFQrFacture extends BaseFactureExporter
         $sleft = $left + 51;
         $fpdf->SetXY($sleft, $top + $margin);
         $fpdf->SetFont('Arial', 'B', 8);
-        $fpdf->Cell(14, 5, utf8_decode('Compte / Payable à'));
+        $fpdf->Cell(14, 5, StrUtil::toLatin1('Compte / Payable à'));
 
         // address
         $fpdf->SetXY($sleft, $top + $margin + 5);
         $fpdf->SetFont('Arial', '', 10);
         $fpdf->MultiCell(87, 5, implode("\n", [
             $compte->getQrIban(),
-            utf8_decode($compte->getLine1()),
-            utf8_decode($compte->getLine2()),
-            utf8_decode($compte->getLine3()),
+            StrUtil::toLatin1($compte->getLine1()),
+            StrUtil::toLatin1($compte->getLine2()),
+            StrUtil::toLatin1($compte->getLine3()),
         ]));
 
         // Référence
         $fpdf->SetXY($sleft, $top + $margin + 25);
         $fpdf->SetFont('Arial', 'B', 8);
-        $fpdf->Cell(87, 11, utf8_decode('Référence'));
+        $fpdf->Cell(87, 11, StrUtil::toLatin1('Référence'));
         $fpdf->SetXY($sleft, $top + $margin + 33);
         $fpdf->SetFont('Arial', '', 10);
         $fpdf->Cell(87, 4, $qrData->getPaymentReference()->getFormattedReference());
@@ -280,10 +281,10 @@ class PDFQrFacture extends BaseFactureExporter
         // Informations additionnelles
         $fpdf->SetXY($sleft, $top + $margin + 36);
         $fpdf->SetFont('Arial', 'B', 8);
-        $fpdf->Cell(87, 11, utf8_decode('Informations supplémentaires'));
+        $fpdf->Cell(87, 11, StrUtil::toLatin1('Informations supplémentaires'));
         $fpdf->SetXY($sleft, $top + $margin + 44);
         $fpdf->SetFont('Arial', '', 10);
-        $fpdf->Cell(87, 4, utf8_decode("Facture n. " . $facture->getFactureId()));
+        $fpdf->Cell(87, 4, StrUtil::toLatin1("Facture n. " . $facture->getFactureId()));
 
         // Payable by
         $fpdf->SetXY($sleft, $top + $margin + 48);
@@ -294,9 +295,9 @@ class PDFQrFacture extends BaseFactureExporter
         $fpdf->SetXY($sleft, $top + $margin + 56);
         $fpdf->SetFont('Arial', '', 10);
         $fpdf->MultiCell(87, 5, implode("\n", [
-            utf8_decode($debiteur->__toString()),
-            utf8_decode($adresse->getRue()),
-            utf8_decode($adresse->getNpa() . " " . $adresse->getLocalite()),
+            StrUtil::toLatin1($debiteur->__toString()),
+            StrUtil::toLatin1($adresse->getRue()),
+            StrUtil::toLatin1($adresse->getNpa() . " " . $adresse->getLocalite()),
         ]));
     }
 

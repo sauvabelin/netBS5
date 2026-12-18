@@ -30,7 +30,7 @@ class MembreFamillePageListener
      */
     public function extendsMembreFamillePage(PreRenderLayoutEvent $event) {
 
-        $route  = $this->stack->getCurrentRequest()->get('_route');
+        $route  = $this->stack->getCurrentRequest()->attributes->get('_route');
 
         if (!in_array($route, ['netbs.fichier.membre.page_membre', 'netbs.fichier.famille.page_famille']))
             return;

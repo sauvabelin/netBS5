@@ -181,8 +181,12 @@ final class RoleTreeSyncer
             WHERE r.id <> k.keeper_id
         ");
 
-        // Tell Doctrine its in-memory Role identity map may be stale.
-        $this->em->clear(Role::class);
+        // Tell Doctrine its in-memory Role identity map may be stale. ORM 3 dropped
+        // clear(Role::class), so detach the managed Role instances one by one.
+        $rootClass = $this->em->getClassMetadata(Role::class)->rootEntityName;
+        foreach ($this->em->getUnitOfWork()->getIdentityMap()[$rootClass] ?? [] as $role) {
+            $this->em->detach($role);
+        }
 
         return $deleted;
     }

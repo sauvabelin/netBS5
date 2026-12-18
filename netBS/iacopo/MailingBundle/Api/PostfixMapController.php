@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Iacopo\MailingBundle\Api;
 
+use Iacopo\MailingBundle\Service\BrokenMailingRuleException;
 use Iacopo\MailingBundle\Service\PostfixVirtualMapBuilder;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Request;
@@ -50,7 +51,14 @@ final class PostfixMapController
             return $this->text('unauthorized', Response::HTTP_UNAUTHORIZED);
         }
 
-        $map = $this->builder->build();
+        // A broken rule recipient: serve nothing rather than a map missing its
+        // members; the 5xx makes the mail node keep its last good map.
+        try {
+            $map = $this->builder->build();
+        } catch (BrokenMailingRuleException $e) {
+            $this->logger->error('mailing.postfix_map: ' . $e->getMessage());
+            return $this->text('broken mailing rule', Response::HTTP_SERVICE_UNAVAILABLE);
+        }
         foreach ($map->warnings as $warning) {
             $this->logger->warning('mailing.postfix_map: ' . $warning);
         }

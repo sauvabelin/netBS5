@@ -158,6 +158,9 @@ class AccessAuditServiceTest extends TestCase
             $this->createMock(\Doctrine\ORM\EntityManagerInterface::class),
             $this->createMock(\NetBS\SecureBundle\Service\SecureConfig::class),
             $this->createMock(\NetBS\FichierBundle\Service\FichierConfig::class),
+            $this->createConfiguredMock(\NetBS\SecureBundle\TwoFactor\SensitiveRoles::class, [
+                'names' => \NetBS\SecureBundle\TwoFactor\SensitiveRoles::DEFAULT,
+            ]),
         );
     }
 

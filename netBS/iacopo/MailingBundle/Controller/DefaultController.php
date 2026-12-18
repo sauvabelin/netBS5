@@ -11,6 +11,9 @@ use Iacopo\MailingBundle\Form\MailingTargetType;
 use Iacopo\MailingBundle\ListModel\MailingTargetListModel;
 use Iacopo\MailingBundle\ListModel\MailingAliasListModel;
 use Iacopo\MailingBundle\Service\MailingDomains;
+use Iacopo\MailingBundle\Form\MailingRuleTargetType;
+use Iacopo\MailingBundle\Service\BrokenMailingRuleException;
+use NetBS\CoreBundle\Utils\Modal;
 use Iacopo\MailingBundle\Service\MailingTargetResolver;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Routing\Annotation\Route;
@@ -72,6 +75,12 @@ class DefaultController extends AbstractController
     public function indexAction(): Response
     {
         $this->denyAccessUnlessGranted('read', new MailingList());
+
+        // One broken rule stops the export for every list: say so where all
+        // lists are managed, not only on the broken list's page.
+        if ($broken = $this->targetResolver->findBrokenRule()) {
+            $this->addFlash('error', $broken->adminMessage());
+        }
 
         return $this->render('@IacopoMailing/default/index.html.twig');
     }
@@ -228,7 +237,13 @@ class DefaultController extends AbstractController
         $this->aliasListModel->setMailingListId($id);
 
         // Calculate recipient count
-        $recipientCount = $this->targetResolver->countMailingList($mailingList);
+        try {
+            $recipientCount = $this->targetResolver->countMailingList($mailingList);
+        } catch (BrokenMailingRuleException $e) {
+            // Also blocks the Postfix export: say so where it can be fixed.
+            $recipientCount = null;
+            $this->addFlash('error', $e->adminMessage());
+        }
 
         // Turbo requires 422 on POST when the form has errors (otherwise it rejects
         // a 200 response as "must redirect"). A successful submit already returned
@@ -265,6 +280,10 @@ class DefaultController extends AbstractController
 
         $this->denyAccessUnlessGranted('update', $target);
 
+        if ($target->getType() === MailingTarget::TYPE_RULE) {
+            return $this->ruleTargetModal($request, $target, 'Modifier la règle', 'Règle modifiée');
+        }
+
         $form = $this->createForm(MailingTargetType::class, $target);
         $form->handleRequest($request);
 
@@ -300,6 +319,38 @@ class DefaultController extends AbstractController
             'form' => $form->createView(),
             'target' => $target,
         ], new Response('', $status));
+    }
+
+    #[Route('/{id}/target/rule/add', name: 'iacopo.mailing.target.rule.add', requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
+    public function addRuleTargetAction(int $id, Request $request): Response
+    {
+        $mailingList = $this->em->getRepository(MailingList::class)->find($id)
+            ?? throw $this->createNotFoundException('Liste non trouvée');
+        $this->denyAccessUnlessGranted('update', $mailingList);
+
+        $target = (new MailingTarget())->setType(MailingTarget::TYPE_RULE);
+        $mailingList->addTarget($target);
+
+        return $this->ruleTargetModal($request, $target, 'Ajouter des membres par règle', 'Destinataires par règle ajoutés');
+    }
+
+    private function ruleTargetModal(Request $request, MailingTarget $target, string $title, string $saved): Response
+    {
+        $form = $this->createForm(MailingRuleTargetType::class, $target);
+        $form->handleRequest($request);
+        if ($form->isSubmitted() && $form->isValid()) {
+            $target->getMailingList()->setUpdatedAt(new \DateTime());
+            $this->em->persist($target);
+            $this->em->flush();
+            $this->addFlash('success', $saved);
+
+            return Modal::refresh();
+        }
+
+        return $this->render('@IacopoMailing/default/rule_target.modal.twig', [
+            'form'  => $form->createView(),
+            'title' => $title,
+        ], Modal::renderModal($form));
     }
 
     #[Route('/{id}/toggle-active', name: 'iacopo.mailing.toggle_active', methods: ['POST'])]
@@ -373,7 +424,11 @@ class DefaultController extends AbstractController
 
         $this->denyAccessUnlessGranted('read', $mailingList);
 
-        $emails = $this->targetResolver->resolveMailingList($mailingList);
+        try {
+            $emails = $this->targetResolver->resolveMailingList($mailingList);
+        } catch (BrokenMailingRuleException $e) {
+            return new JsonResponse(['error' => $e->getMessage()], 422);
+        }
 
         return new JsonResponse([
             'count' => count($emails),

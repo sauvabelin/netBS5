@@ -37,9 +37,9 @@ class XEditable
 
     public function __construct(Request $request)
     {
-        $this->id           = $request->get('pk');
-        $this->baseValue    = $request->get('value');
-        $this->data         = json_decode($request->get('name'), true);
+        $this->id           = $request->request->get('pk');
+        $this->baseValue    = ($request->request->all()['value'] ?? null);
+        $this->data         = json_decode($request->request->get('name'), true);
         $this->field        = $this->data['field'];
         $this->baseType     = $this->data['type'];
     }

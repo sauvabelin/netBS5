@@ -20,7 +20,6 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Session\Session;
 use Symfony\Component\HttpFoundation\Session\Storage\MockArraySessionStorage;
-use Symfony\Component\Security\Core\Authentication\Token\SwitchUserToken;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorage;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
@@ -68,7 +67,6 @@ final class LoginChallengeControllerTest extends TestCase
     private function build(
         HydraAdminClient $hydra,
         ?string $currentSubject,
-        bool $impersonated = false,
         ?ArrayAdapter $cache = null,
     ): array {
         $security = new class extends Security {
@@ -101,10 +99,7 @@ final class LoginChallengeControllerTest extends TestCase
         $tokenStorage = new TokenStorage();
         if ($currentSubject !== null) {
             $user = new InMemoryUser($currentSubject, null);
-            $token = $impersonated
-                ? new SwitchUserToken($user, 'main', [], new UsernamePasswordToken(new InMemoryUser('admin', null), 'main'))
-                : new UsernamePasswordToken($user, 'main');
-            $tokenStorage->setToken($token);
+            $tokenStorage->setToken(new UsernamePasswordToken($user, 'main'));
         }
 
         $container = new class($router, $tokenStorage) implements ContainerInterface {
@@ -263,19 +258,6 @@ final class LoginChallengeControllerTest extends TestCase
 
         $this->assertSame('https://hydra.example/reject-cb', $response->getTargetUrl());
         $this->assertSame(3, $mock->getRequestsCount());
-    }
-
-    public function testImpersonatedSessionIsRejected(): void
-    {
-        $hydra = $this->makeHydra([
-            $this->jsonResponse(['skip' => false, 'client' => ['client_id' => 'acme']]),
-            $this->jsonResponse(['redirect_to' => 'https://hydra.example/reject-cb']),
-        ], $mock);
-        $controller = $this->build($hydra, currentSubject: 'alice', impersonated: true)['controller'];
-
-        $response = $controller($this->loginRequest());
-
-        $this->assertSame('https://hydra.example/reject-cb', $response->getTargetUrl());
     }
 
     public function testPromptLoginForcesReauthentication(): void

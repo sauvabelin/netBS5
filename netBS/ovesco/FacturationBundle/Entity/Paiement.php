@@ -106,7 +106,7 @@ class Paiement
      *
      * @return Paiement
      */
-    public function setFacture(Facture $facture = null)
+    public function setFacture(?Facture $facture = null)
     {
         $this->facture = $facture;
 

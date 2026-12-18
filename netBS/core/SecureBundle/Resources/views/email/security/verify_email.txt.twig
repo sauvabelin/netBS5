@@ -1,0 +1,10 @@
+{% extends '@NetBSCore/mailer/layout.txt.twig' %}
+
+{% block content %}
+Bonjour {{ user }},
+
+Pour utiliser {{ address }} avec le compte netBS {{ user.loginUsername }}, ouvrez ce lien :
+{{ signedUrl }}
+
+Si vous n'êtes pas à l'origine de cette demande, ignorez simplement cet e-mail.
+{% endblock %}

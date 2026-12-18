@@ -1,0 +1,17 @@
+{% extends '@NetBSCore/mailer/layout.html.twig' %}
+{% import '@NetBSCore/mailer/_macros.html.twig' as mail %}
+
+{% block preheader %}Confirmez l'adresse {{ address }} pour votre compte netBS.{% endblock %}
+
+{% block heading %}Confirmez votre adresse email{% endblock %}
+
+{% block content %}
+    <p>Bonjour {{ user }},</p>
+    <p>
+        Pour utiliser <strong>{{ address }}</strong> avec le compte netBS
+        <strong>{{ user.loginUsername }}</strong>, cliquez sur le bouton ci-dessous.
+    </p>
+    {{ mail.button(signedUrl, 'Confirmer mon adresse') }}
+    {{ mail.fallback_link(signedUrl) }}
+    {{ mail.notice("Si vous n'êtes pas à l'origine de cette demande, ignorez simplement cet e-mail.") }}
+{% endblock %}

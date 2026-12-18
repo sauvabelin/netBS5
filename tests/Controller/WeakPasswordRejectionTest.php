@@ -49,9 +49,9 @@ class WeakPasswordRejectionTest extends WebTestCase
     {
         $client = static::createClient();
         $user = $this->persistUser($client, 'weak-self-user', plainPassword: self::OLD, roles: ['ROLE_USER']);
-        $client->loginUser($user, 'netbs');
+        $this->passwordLogin($client, 'weak-self-user', self::OLD);
 
-        $crawler = $client->request('GET', '/netBS/secure/user/my-account');
+        $crawler = $client->request('GET', '/netBS/secure/user/my-account/mot-de-passe');
         $form = $crawler->filter('form[name="change_password"]')->form();
         $form['change_password[old_password]']         = self::OLD;
         $form['change_password[new_password][first]']  = self::WEAK;

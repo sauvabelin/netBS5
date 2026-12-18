@@ -1,0 +1,18 @@
+{#
+    Error pages are often rendered for anonymous requests (bots hitting
+    /robots.txt, scanners...): the router throws the 404 before the firewall
+    runs, so there is no security token. The backend layout renders the main
+    menu and the header, which both require a logged-in user, so only use it
+    when there is one; otherwise fall back to a bare page.
+#}
+{% extends app.user ? '@NetBSCore/layout/backend.layout.twig' : '@NetBSCore/layout/base.layout.twig' %}
+
+{% block body %}
+    {% if app.user %}
+        {{ parent() }}
+    {% else %}
+        <div class="container py-5">
+            {{ block('main') }}
+        </div>
+    {% endif %}
+{% endblock %}

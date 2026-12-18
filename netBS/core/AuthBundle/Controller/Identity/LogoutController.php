@@ -55,7 +55,7 @@ final class LogoutController extends AbstractController
     #[Route('/oidc-logout', name: 'oidc_logout', methods: ['GET', 'POST'])]
     public function __invoke(Request $request): Response
     {
-        $logoutChallenge = (string) $request->get('logout_challenge', '');
+        $logoutChallenge = (string) ($request->query->get('logout_challenge') ?? $request->request->get('logout_challenge', ''));
 
         // No challenge: this is a plain "log me out of netBS" hit. Treat as
         // a same-origin confirm-then-logout, never auto-act on GET.

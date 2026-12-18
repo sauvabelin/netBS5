@@ -18,7 +18,6 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Session\FlashBagAwareSessionInterface;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Component\Security\Core\Authentication\Token\SwitchUserToken;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Symfony\Component\Security\Http\Util\TargetPathTrait;
 
@@ -114,26 +113,6 @@ final class LoginChallengeController extends AbstractController
         }
 
         $currentSub = Subject::fromUsername($user->getUserIdentifier());
-
-        // An admin impersonating someone (switch_user) must not be able to
-        // obtain RP tokens in that person's name; nothing in the token would
-        // show the impersonation.
-        if ($this->container->get('security.token_storage')->getToken() instanceof SwitchUserToken) {
-            $this->logger->warning('oidc.login: rejected - impersonated session', [
-                'subject'         => $currentSub,
-                'client_id'       => $clientId,
-                'login_challenge' => $loginChallenge,
-                'decision'        => 'reject',
-                'reason'          => 'switch_user',
-            ]);
-
-            $reject = $this->hydra->rejectLoginRequest($loginChallenge, [
-                'error' => 'access_denied',
-                'error_description' => 'Impersonated sessions cannot sign in to other applications.',
-            ]);
-
-            return new RedirectResponse($reject['redirect_to']);
-        }
 
         // Hydra signals `skip: true` when it already has a valid login session
         // for a subject — the IdP should accept without re-prompting. But the

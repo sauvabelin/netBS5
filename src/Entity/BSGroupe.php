@@ -2,7 +2,7 @@
 
 namespace App\Entity;
 
-use Doctrine\ORM\Event\LifecycleEventArgs;
+use Doctrine\ORM\Event\PrePersistEventArgs;
 use Doctrine\ORM\Event\PreUpdateEventArgs;
 use Gedmo\Mapping\Annotation as Gedmo;
 use NetBS\FichierBundle\Mapping\BaseGroupe;
@@ -68,7 +68,7 @@ class BSGroupe extends BaseGroupe
     }
 
     #[ORM\PrePersist]
-    public function PrePersist(LifecycleEventArgs $args) {
+    public function PrePersist(PrePersistEventArgs $args) {
 
         if($this->ncGroupName === null)
             $this->updateNCGroupName();

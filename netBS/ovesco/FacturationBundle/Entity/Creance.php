@@ -166,7 +166,7 @@ class Creance
      *
      * @return Creance
      */
-    public function setFacture(\Ovesco\FacturationBundle\Entity\Facture $facture = null)
+    public function setFacture(?\Ovesco\FacturationBundle\Entity\Facture $facture = null)
     {
         $this->facture = $facture;
 

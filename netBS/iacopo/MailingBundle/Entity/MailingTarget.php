@@ -4,6 +4,7 @@ namespace Iacopo\MailingBundle\Entity;
 
 use App\Entity\BSUser;
 use App\Entity\BSGroupe;
+use NetBS\CoreBundle\Entity\StoredRule;
 use NetBS\FichierBundle\Entity\Fonction;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -19,7 +20,8 @@ class MailingTarget
     const TYPE_UNITE = 'unite';
     const TYPE_ROLE = 'role';
     const TYPE_LIST = 'list';
-    const TYPES = [self::TYPE_EMAIL, self::TYPE_USER, self::TYPE_UNITE, self::TYPE_ROLE, self::TYPE_LIST];
+    const TYPE_RULE = 'rule';
+    const TYPES = [self::TYPE_EMAIL, self::TYPE_USER, self::TYPE_UNITE, self::TYPE_ROLE, self::TYPE_LIST, self::TYPE_RULE];
 
     #[ORM\Id]
     #[ORM\GeneratedValue]
@@ -56,6 +58,11 @@ class MailingTarget
     #[ORM\ManyToOne(targetEntity: MailingList::class)]
     #[ORM\JoinColumn(nullable: true, onDelete: 'CASCADE')]
     private $targetList;
+
+    /** Membres matching this rule (context "membre") receive the list's mail. */
+    #[ORM\OneToOne(targetEntity: StoredRule::class, cascade: ['persist', 'remove'], orphanRemoval: true)]
+    #[ORM\JoinColumn(name: 'target_rule_id', nullable: true)]
+    private ?StoredRule $targetRule = null;
 
     #[ORM\Column(type: 'datetime')]
     private $createdAt;
@@ -150,6 +157,21 @@ class MailingTarget
         return $this;
     }
 
+    public function getTargetRule(): ?StoredRule
+    {
+        return $this->targetRule;
+    }
+
+    public function getTargetRuleJson(): ?string
+    {
+        return $this->targetRule?->getDefinition();
+    }
+
+    public function setTargetRuleJson(?string $json): void
+    {
+        $this->targetRule = StoredRule::assign($this->targetRule, 'membre', $json);
+    }
+
     public function getCreatedAt(): ?\DateTimeInterface
     {
         return $this->createdAt;
@@ -177,6 +199,8 @@ class MailingTarget
                 return $this->targetFonction ? $this->targetFonction->getNom() : '';
             case self::TYPE_LIST:
                 return $this->targetList ? $this->targetList->getName() : '';
+            case self::TYPE_RULE:
+                return 'Règle';
             default:
                 return '';
         }

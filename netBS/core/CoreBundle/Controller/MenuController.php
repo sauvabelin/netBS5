@@ -23,8 +23,8 @@ class MenuController extends AbstractController
         $parentRequest = $requestStack->getParentRequest();
 
         return $this->render('@NetBSCore/partial/menubar.partial.twig', array(
-            'route' => $parentRequest->get('_route'),
-            'routeParams' => $parentRequest->get('_route_params', []),
+            'route' => $parentRequest->attributes->get('_route'),
+            'routeParams' => $parentRequest->attributes->get('_route_params', []),
             'menu'  => $menu
         ));
     }

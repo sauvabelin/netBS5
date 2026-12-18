@@ -23,6 +23,11 @@
                 <div>
                     <span class="badge bg-danger me-2">{{ report.sensitiveRoleCount }} rôle{% if report.sensitiveRoleCount != 1 %}s{% endif %} sensible{% if report.sensitiveRoleCount != 1 %}s{% endif %}</span>
                     <span class="badge bg-info">{{ report.scopeCount }} périmètre{% if report.scopeCount != 1 %}s{% endif %}</span>
+                    {% if two_factor_methods is empty %}
+                        <span class="badge bg-secondary">2FA désactivée</span>
+                    {% else %}
+                        <span class="badge bg-success">2FA activée ({{ two_factor_methods|map(m => m == 'totp' ? 'application' : 'email')|join(', ') }})</span>
+                    {% endif %}
                 </div>
                 {% include '@NetBSSecure/audit/_sensitive_toggle.html.twig' %}
             </div>

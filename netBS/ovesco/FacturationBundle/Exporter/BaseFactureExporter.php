@@ -102,7 +102,7 @@ abstract class BaseFactureExporter implements ExporterInterface, ConfigurableExp
 
             $fpdf->AddPage();
             $fpdf->SetFont('OpenSans', '', 10);
-            $fpdf->MultiCell(200, 6, utf8_decode($text));
+            $fpdf->MultiCell(200, 6, StrUtil::toLatin1($text));
         }
 
         if (!empty($config->groupByBranche)) {
@@ -229,12 +229,12 @@ abstract class BaseFactureExporter implements ExporterInterface, ConfigurableExp
         $fpdf->SetFont('OpenSans', 'B', 24);
         foreach ($names as $name) {
             $fpdf->SetXY(0, $startY);
-            $fpdf->Cell(210, $lineHeight, utf8_decode($name), 0, 1, 'C');
+            $fpdf->Cell(210, $lineHeight, StrUtil::toLatin1($name), 0, 1, 'C');
             $startY += $lineHeight;
         }
         $fpdf->SetFont('OpenSans', '', 12);
         $fpdf->SetXY(0, $startY + 5);
-        $fpdf->Cell(210, 10, utf8_decode("$count facture(s)"), 0, 1, 'C');
+        $fpdf->Cell(210, 10, StrUtil::toLatin1("$count facture(s)"), 0, 1, 'C');
     }
 
     private function resolveMembreBranche($membre)
@@ -303,18 +303,18 @@ abstract class BaseFactureExporter implements ExporterInterface, ConfigurableExp
 
         $fpdf->SetFont('OpenSans', '', 9);
         $fpdf->SetXY(35, 21);
-        $fpdf->Cell(50, 10, utf8_decode($model->getRue()));
+        $fpdf->Cell(50, 10, StrUtil::toLatin1($model->getRue()));
 
         $fpdf->SetXY(35, 25);
-        $fpdf->Cell(50, 10, utf8_decode($model->getNpaVille()));
+        $fpdf->Cell(50, 10, StrUtil::toLatin1($model->getNpaVille()));
 
         $fpdf->SetXY(35, 29);
-        $fpdf->Cell(50, 10, utf8_decode("Suisse"));
+        $fpdf->Cell(50, 10, StrUtil::toLatin1("Suisse"));
 
         // Print date and destinataire
         $fpdf->SetXY(130, 17);
         $printDate = $date->format('d') . " " .$this->toMois($date->format('m')) . " " . $date->format('Y');
-        $fpdf->Cell(50, 10, utf8_decode($model->getCityFrom() . " le $printDate"));
+        $fpdf->Cell(50, 10, StrUtil::toLatin1($model->getCityFrom() . " le $printDate"));
 
         $debiteur = $facture->getDebiteur();
         $adresse = $debiteur->getSendableAdresse();
@@ -327,33 +327,33 @@ abstract class BaseFactureExporter implements ExporterInterface, ConfigurableExp
                     $debiteurs[$creance->_getDebiteurId()] = $creance->getDebiteur();
                 if (count($debiteurs) === 1) {
                     $fpdf->SetXY($config->adresseLeft, $config->adresseTop + 4 * $adresseIndex++);
-                    $fpdf->Cell(50, 10, utf8_decode("Aux parents de"));
+                    $fpdf->Cell(50, 10, StrUtil::toLatin1("Aux parents de"));
                     $fpdf->SetXY($config->adresseLeft, $config->adresseTop + 4*$adresseIndex++);
-                    $fpdf->Cell(50, 10, utf8_decode(array_pop($debiteurs)->__toString()));
+                    $fpdf->Cell(50, 10, StrUtil::toLatin1(array_pop($debiteurs)->__toString()));
                 }
             }
 
             if ($adresseIndex === 0) {
                 $fpdf->SetXY($config->adresseLeft, $config->adresseTop + 4*$adresseIndex++);
-                $fpdf->Cell(50, 10, utf8_decode($title));
+                $fpdf->Cell(50, 10, StrUtil::toLatin1($title));
             }
 
             $fpdf->SetXY($config->adresseLeft, $config->adresseTop + 4*$adresseIndex++);
-            $fpdf->Cell(50, 10, utf8_decode($adresse->getRue()));
+            $fpdf->Cell(50, 10, StrUtil::toLatin1($adresse->getRue()));
 
             $fpdf->SetXY($config->adresseLeft, $config->adresseTop + 4*$adresseIndex++);
-            $fpdf->Cell(50, 10, $adresse->getNpa() . " " . utf8_decode($adresse->getLocalite()));
+            $fpdf->Cell(50, 10, $adresse->getNpa() . " " . StrUtil::toLatin1($adresse->getLocalite()));
 
             if ($adresse->getPays() !== "CH") {
                 $fpdf->SetXY($config->adresseLeft, $config->adresseTop + 4 * $adresseIndex);
-                $fpdf->Cell(50, 10, utf8_decode(Countries::getName($adresse->getPays())));
+                $fpdf->Cell(50, 10, StrUtil::toLatin1(Countries::getName($adresse->getPays())));
             }
         }
 
         // Print title
         $fpdf->SetXY(15, 60);
         $fpdf->SetFont('OpenSans', 'B', 10);
-        $fpdf->Cell(0, 10, utf8_decode(strtoupper(StrUtil::removeAccents($this->textRenderer->render($model->getTitre(), $facture, $model->getTextesFormat())))));
+        $fpdf->Cell(0, 10, StrUtil::toLatin1(strtoupper(StrUtil::removeAccents($this->textRenderer->render($model->getTitre(), $facture, $model->getTextesFormat())))));
 
         $fpdf->SetXY(15.2, 65);
         $fpdf->SetFont('OpenSans', '', 7);
@@ -361,7 +361,7 @@ abstract class BaseFactureExporter implements ExporterInterface, ConfigurableExp
 
         $fpdf->SetXY(15, 75);
         $fpdf->SetFontSize(10);
-        $fpdf->MultiCell(0, $config->interligne, utf8_decode($this->textRenderer->render($model->getTopDescription(), $facture, $model->getTextesFormat())), 0);
+        $fpdf->MultiCell(0, $config->interligne, StrUtil::toLatin1($this->textRenderer->render($model->getTopDescription(), $facture, $model->getTextesFormat())), 0);
         $currentY = $fpdf->GetY() + 2;
 
         $fpdf->SetFontSize(9);
@@ -391,12 +391,12 @@ abstract class BaseFactureExporter implements ExporterInterface, ConfigurableExp
         $fpdf->SetXY(15, $currentY);
         // Old format decoded before rendering, as it always did; new format decodes the rendered text.
         $fpdf->MultiCell(0, $config->interligne, $model->getTextesFormat() === FactureModel::TEXTES_ANCIEN
-            ? $this->textRenderer->render(utf8_decode($model->getBottomSalutations()), $facture, FactureModel::TEXTES_ANCIEN)
-            : utf8_decode($this->textRenderer->render($model->getBottomSalutations(), $facture, $model->getTextesFormat())));
+            ? $this->textRenderer->render(StrUtil::toLatin1($model->getBottomSalutations()), $facture, FactureModel::TEXTES_ANCIEN)
+            : StrUtil::toLatin1($this->textRenderer->render($model->getBottomSalutations(), $facture, $model->getTextesFormat())));
 
         // Signature
         $fpdf->SetXY(130, $fpdf->GetY() + $config->interligne);
-        $fpdf->Cell(50, 10, utf8_decode($model->getSignataire()));
+        $fpdf->Cell(50, 10, StrUtil::toLatin1($model->getSignataire()));
 
         $this->printDetails($facture, $fpdf);
     }
@@ -408,7 +408,7 @@ abstract class BaseFactureExporter implements ExporterInterface, ConfigurableExp
         }
 
         $fpdf->SetXY(15, $baseY + ($i*6));
-        $fpdf->Cell(0, 6, utf8_decode($titre), 1);
+        $fpdf->Cell(0, 6, StrUtil::toLatin1($titre), 1);
 
         $fpdf->SetXY(170, $baseY + ($i*6));
         $montant = number_format($montant, 2, '.', "'");

@@ -86,7 +86,7 @@ class MembreController extends AbstractController
     #[Route('/search', name: 'sauvabelin.famille.search')]
     public function searchFamilleAction(Request $request, FamilleProvider $provider, SerializerInterface $serializer) {
 
-        $term       = $request->get('term');
+        $term       = $request->query->get('term');
         $results    = $provider->search($term, 10);
 
         $response   = new Response($serializer->serialize($results, 'json', array(

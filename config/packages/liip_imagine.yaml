@@ -2,6 +2,8 @@
 liip_imagine:
     # valid drivers options include "gd" or "gmagick" or "imagick"
     driver: "gd"
+    twig:
+        mode: lazy
     loaders:
         ovesco_galerie:
             filesystem:
@@ -13,5 +15,11 @@ liip_imagine:
             cache: ovesco.galerie_cache_resolver
             quality: 75
             filters:
+                # Shrink first: Imagine's thumbnail() clones the full-size
+                # image before cropping, so a 24 Mpx photo needs 2x ~100 MB of
+                # GD buffers and blows the 320 MB memory_limit. downscale
+                # resizes in place (one small extra buffer), so the clone is
+                # tiny. 800 keeps >= 200px on the short side up to 4:1.
+                downscale: { max: [800,800] }
                 thumbnail: { size: [200,200], mode: outbound }
                 auto_rotate: ~
