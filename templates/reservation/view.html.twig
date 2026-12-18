@@ -2,13 +2,13 @@
 
 {% form_theme reservationForm '@NetBSCore/form/xeditable.theme.twig' %}
 
-{% set title %}Réservation N° {{ reservation.id }}{% endset %}
+{% set title %}Réservation N° {{ reservation.id }} - {{ reservation.cabane.nom }}{% endset %}
 
 {% block main %}
 
     <div class="container-fluid">
         {% include '@NetBSCore/includes/header.include.twig' with {
-            header: "Réservation N° " ~ reservation.id,
+            header: "Réservation N° " ~ reservation.id ~ " - " ~ reservation.cabane.nom,
             subHeader: '',
         } %}
 
@@ -189,7 +189,7 @@
                             <div id="calendar"
                                  data-controller="calendar"
                                  data-calendar-initial-view-value="timeGridWeek"
-                                 data-calendar-initial-date-value="{{ reservation.start|date('c') }}"
+                                 data-calendar-initial-date-value="{{ reservation.startInstant|date('c') }}"
                                  data-calendar-event-sources-value="{{ [{ url: path('sauvabelin.apmbs.full_calendar_cabane_reservations', { id: reservation.cabane.id }), extraParams: { reservationId: reservation.id } }]|json_encode|e('html_attr') }}">
                             </div>
                         </div>

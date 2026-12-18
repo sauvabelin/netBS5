@@ -11,6 +11,12 @@ use Symfony\Component\Validator\Constraints as Assert;
 class Cabane {
 
     /**
+     * All cabanes are in Switzerland. Reservation dates are stored without timezone, as the time on the
+     * clock at the cabane: this is the timezone to read them in when a point in time is needed.
+     */
+    const TIMEZONE = 'Europe/Zurich';
+
+    /**
      * @var int
      */
     #[ORM\Column(name: 'id', type: 'integer')]

@@ -83,8 +83,8 @@ class ApiAPMBSController extends AbstractController
         }
 
         try {
-            $start = new \DateTime((string) $parameters['start']);
-            $end = new \DateTime((string) $parameters['end']);
+            $start = $this->clockTime((string) $parameters['start']);
+            $end = $this->clockTime((string) $parameters['end']);
         } catch (\Exception $e) {
             return $this->badRequest('Invalid start or end date');
         }
@@ -363,6 +363,16 @@ class ApiAPMBSController extends AbstractController
             'oldStart' => $parseDate($payload['oldStart'] ?? null, $reservation->getStart()),
             'oldEnd'   => $parseDate($payload['oldEnd'] ?? null, $reservation->getEnd()),
         ]);
+    }
+
+    /**
+     * The website sends the time picked in its calendar followed by the UTC offset of the visitor's
+     * device, e.g. 2027-05-22T08:00:00.000+02:00. A reservation holds the time on the clock at the
+     * cabane, so the offset is dropped rather than converted. Kept on the date, it made the confirmation
+     * email, rendered in the server's timezone, announce 06h00 for a reservation starting at 08h00.
+     */
+    private function clockTime(string $value): \DateTime {
+        return new \DateTime((new \DateTime($value))->format('Y-m-d H:i:s'));
     }
 
     private function clientMessage(string $title, string $text, ?APMBSReservation $reservation = null, int $status = Response::HTTP_OK): Response {

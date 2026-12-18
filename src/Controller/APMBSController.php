@@ -162,8 +162,8 @@ class APMBSController extends AbstractController
             }
 
             $result[] = [
-                'start' => $reservation->getStart()->format('c'),
-                'end'   => $reservation->getEnd()->format('c'),
+                'start' => $reservation->getStartInstant()->format('c'),
+                'end'   => $reservation->getEndInstant()->format('c'),
                 'title'   => $reservation->getTitle(),
                 'backgroundColor' => $bgColor,
                 'textColor' => $textColor,
@@ -225,7 +225,7 @@ class APMBSController extends AbstractController
     #[Route('/reservation/{id}', name: 'sauvabelin.apmbs.reservation')]
     public function viewReservationAction(APMBSReservation $reservation, GoogleCalendarManager $gcm) {
         $form = $this->createForm(APMBSReservationType::class, $reservation);
-        $reservations = $gcm->listReservations($reservation->getCabane(), $reservation->getStart(), $reservation->getEnd());
+        $reservations = $gcm->listReservations($reservation->getCabane(), $reservation->getStartInstant(), $reservation->getEndInstant());
         $conflicts = array_filter($reservations, function($r) use ($reservation) {
             return $r->getId() !== $reservation->getGCEventId();
         });

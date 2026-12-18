@@ -288,6 +288,48 @@ class GoogleCalendarManager {
         }
     }
 
+    /**
+     * The reservation's event as Google Calendar has it now. Null when the reservation has no event, or
+     * its event was deleted in Google Calendar.
+     */
+    public function getReservationEvent(APMBSReservation $reservation): ?Event {
+        if (!$reservation->getGCEventId()) {
+            return null;
+        }
+
+        try {
+            $event = $this->service->events->get(
+                $reservation->getCabane()->getCalendarId(),
+                $reservation->getGCEventId()
+            );
+        } catch (\Google\Service\Exception $e) {
+            if (in_array($e->getCode(), [404, 410], true)) {
+                return null;
+            }
+
+            throw $e;
+        }
+
+        // For a while after its deletion Google still returns the event, flagged as cancelled
+        return $event->getStatus() === 'cancelled' ? null : $event;
+    }
+
+    /**
+     * Sets the start and end of the reservation's event from the reservation. Unlike updateReservation(),
+     * whatever else the event holds (title, description, colour) stays as it is in Google Calendar.
+     */
+    public function updateReservationDates(APMBSReservation $reservation): void {
+        $event = new \Google\Service\Calendar\Event();
+        $event->setStart($this->eventDateTime($reservation->getStartInstant()));
+        $event->setEnd($this->eventDateTime($reservation->getEndInstant()));
+
+        $this->service->events->patch(
+            $reservation->getCabane()->getCalendarId(),
+            $reservation->getGCEventId(),
+            $event
+        );
+    }
+
     public function deleteReservation(APMBSReservation $reservation) {
         if (!$reservation->getGCEventId()) {
             return;
@@ -323,13 +365,8 @@ class GoogleCalendarManager {
 
         $event->setDescription("Téléphone: " . $reservation->getPhone());
 
-        $start = new \Google\Service\Calendar\EventDateTime();
-        $start->setDateTime($reservation->getStart()->format(\DateTime::RFC3339));
-        $event->setStart($start);
-
-        $end = new \Google\Service\Calendar\EventDateTime();
-        $end->setDateTime($reservation->getEnd()->format(\DateTime::RFC3339));
-        $event->setEnd($end);
+        $event->setStart($this->eventDateTime($reservation->getStartInstant()));
+        $event->setEnd($this->eventDateTime($reservation->getEndInstant()));
 
         if ($reservation->getStatus() === APMBSReservation::PENDING) {
             $event->setColorId("5");
@@ -339,5 +376,12 @@ class GoogleCalendarManager {
 
         // $event->setLocation($reservation->getCabane()->getLocation());
         return $event;
+    }
+
+    private function eventDateTime(\DateTimeInterface $instant) {
+        $dateTime = new \Google\Service\Calendar\EventDateTime();
+        $dateTime->setDateTime($instant->format(\DateTimeInterface::RFC3339));
+
+        return $dateTime;
     }
 }
