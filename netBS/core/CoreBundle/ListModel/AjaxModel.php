@@ -79,4 +79,7 @@ abstract class AjaxModel extends BaseListModel
     abstract public function ajaxQueryBuilder(string $alias): QueryBuilder;
 
     abstract public function searchTerms(): array;
+
+    /** Role needed to load this list by its alias: the one its page asks for. */
+    abstract public function getRequiredRole(): string;
 }

@@ -50,6 +50,11 @@ class AuditLogList extends AjaxModel
         return ['action', 'entityClass', 'displayName', 'property'];
     }
 
+    public function getRequiredRole(): string
+    {
+        return 'ROLE_SG';
+    }
+
     /**
      * Returns the class of items managed by this list
      * @return string

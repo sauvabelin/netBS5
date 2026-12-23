@@ -5,15 +5,16 @@ namespace App\Controller;
 use Doctrine\ORM\EntityManagerInterface;
 use NetBS\CoreBundle\Controller\Trait\HandlesFormPersistenceTrait;
 use NetBS\FichierBundle\Mapping\BaseFamille;
-use App\Entity\BSUser;
 use App\Form\CirculaireMembreType;
 use App\Model\CirculaireMembre;
 use NetBS\FichierBundle\Select2\FamilleProvider;
 use NetBS\FichierBundle\Service\FichierConfig;
+use NetBS\SecureBundle\Voter\CRUD;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Serializer\SerializerInterface;
 
 class MembreController extends AbstractController
@@ -25,10 +26,9 @@ class MembreController extends AbstractController
      * @return Response
      */
     #[Route('/membre/nouveau', name: 'sauvabelin.membre.add_membre')]
+    #[IsGranted('ROLE_SG')]
     public function pageAddMembreAction(Request $request, FichierConfig $config, EntityManagerInterface $em) {
 
-        /** @var BSUser $user */
-        $user               = $this->getUser();
         $infos              = new CirculaireMembre();
         $circuMembre        = $request->request->all('circulaire_membre') ?: null;
         $selectedFamilyId   = $circuMembre ? $circuMembre['familleId'] : null;
@@ -58,9 +58,7 @@ class MembreController extends AbstractController
             $membre     = $infos->getMembre();
             $famille    = $infos->generateFamille();
 
-            if($user->hasRole('ROLE_SG'))
-                $famille->setValidity(BaseFamille::VALIDE);
-
+            $famille->setValidity(BaseFamille::VALIDE);
             $famille->addMembre($membre);
 
             $em->persist($famille);
@@ -87,7 +85,7 @@ class MembreController extends AbstractController
     public function searchFamilleAction(Request $request, FamilleProvider $provider, SerializerInterface $serializer) {
 
         $term       = $request->query->get('term');
-        $results    = $provider->search($term, 10);
+        $results    = array_values(array_filter($provider->search($term, 10), fn($famille) => $this->isGranted(CRUD::READ, $famille)));
 
         $response   = new Response($serializer->serialize($results, 'json', array(
             'groups'    => ['default', 'familleMembres', 'familleAdresse', 'familleGeniteurs']

@@ -7,7 +7,9 @@ use NetBS\CoreBundle\Entity\DynamicList;
 use NetBS\CoreBundle\ListModel\AbstractDynamicListModel;
 use NetBS\ListBundle\Exceptions\ListModelNotFoundException;
 use NetBS\ListBundle\Model\ListModelInterface;
+use NetBS\SecureBundle\Voter\CRUD;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
+use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 
 class DynamicListManager
 {
@@ -31,11 +33,17 @@ class DynamicListManager
      */
     protected $token;
 
-    public function __construct(EntityManagerInterface $manager, TokenStorageInterface $storage, ListBridgeManager $bridgeManager)
+    /**
+     * @var AuthorizationCheckerInterface
+     */
+    protected $authorization;
+
+    public function __construct(EntityManagerInterface $manager, TokenStorageInterface $storage, ListBridgeManager $bridgeManager, AuthorizationCheckerInterface $authorization)
     {
         $this->manager              = $manager;
         $this->token                = $storage->getToken();
         $this->bridges              = $bridgeManager;
+        $this->authorization        = $authorization;
     }
 
     /**
@@ -118,12 +126,17 @@ class DynamicListManager
     }
 
     /**
+     * Items the user may not read are left out.
      * @param $item
      * @param DynamicList $list
      */
     public function addItemToList($item, DynamicList $list) {
 
         $pushableItem = $this->bridges->convertItem($item, $list->getItemsClass());
+
+        // Checked after conversion: everyone may read an attribution, but not the membre it becomes.
+        if (!$pushableItem || !$this->authorization->isGranted(CRUD::READ, $pushableItem))
+            return;
 
         if (!$list->getItems()->contains($pushableItem))
             $list->addItem($pushableItem);

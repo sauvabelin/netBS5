@@ -29,7 +29,7 @@ class MainMenuListener
         $user   = $this->storage->getToken()->getUser();
 
         foreach($links as $link)
-            if($link->getKey() === 'fichier')
+            if($link->getKey() === 'fichier' && $user->hasRole('ROLE_SG'))
                 $link->addSubLink('Ajouter un membre', 'sauvabelin.membre.add_membre');
 
         $adminCategory  = $menu->getCategory('secure.admin');

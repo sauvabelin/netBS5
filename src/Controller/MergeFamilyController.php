@@ -7,11 +7,13 @@ use NetBS\FichierBundle\Service\FichierConfig;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
  * @package App\Controller
  */
 #[Route('/merge-family')]
+#[IsGranted('ROLE_SG')]
 class MergeFamilyController extends AbstractController
 {
     #[Route('/merger', name: 'sauvabelin.merge_family.merger')]

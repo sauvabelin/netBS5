@@ -25,6 +25,11 @@ class FacturesOuvertesList extends AjaxModel
         return ['remarques'];
     }
 
+    public function getRequiredRole(): string
+    {
+        return 'ROLE_TRESORIER';
+    }
+
     /**
      * Returns this list's alias
      * @return string

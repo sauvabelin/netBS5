@@ -34,6 +34,11 @@ class DebiteurCreancesList extends AjaxModel
         return ['titre'];
     }
 
+    public function getRequiredRole(): string
+    {
+        return 'ROLE_TRESORIER';
+    }
+
     public function configureOptions(OptionsResolver $resolver)
     {
         $resolver->isRequired('debiteurId');
