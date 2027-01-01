@@ -3,6 +3,8 @@
 namespace NetBS\CoreBundle\EventListener;
 
 use Doctrine\DBAL\Exception\DriverException;
+use NetBS\CoreBundle\Utils\ConstraintMessage;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Event\ExceptionEvent;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -15,10 +17,12 @@ use Symfony\Component\HttpFoundation\RequestStack;
 class DatabaseExceptionListener
 {
     private RequestStack $requestStack;
+    private LoggerInterface $logger;
 
-    public function __construct(RequestStack $requestStack)
+    public function __construct(RequestStack $requestStack, LoggerInterface $logger)
     {
         $this->requestStack = $requestStack;
+        $this->logger = $logger;
     }
 
     public function onKernelException(ExceptionEvent $event): void
@@ -29,14 +33,15 @@ class DatabaseExceptionListener
             return;
         }
 
-        $this->requestStack->getSession()->getFlashBag()->add('error',
-            "Une contrainte de base de données a empêché l'enregistrement. " .
-            "Si le problème persiste, contactez un administrateur."
-        );
+        // Answering here keeps Symfony's own listener from logging the exception.
+        $this->logger->error('Database constraint violation: ' . $dbException->getMessage(), ['exception' => $event->getThrowable()]);
+
+        $message = ConstraintMessage::for($dbException);
+        $this->requestStack->getSession()->getFlashBag()->add('error', $message . " Si le problème persiste, contactez un administrateur.");
 
         // 422 so Turbo re-renders the response body in place instead of navigating.
         $event->setResponse(new Response(
-            $this->renderErrorBody($dbException->getMessage()),
+            $this->renderErrorBody($message),
             Response::HTTP_UNPROCESSABLE_ENTITY,
             ['Content-Type' => 'text/html; charset=utf-8'],
         ));
@@ -58,19 +63,18 @@ class DatabaseExceptionListener
         return $sqlState !== null && str_starts_with($sqlState, '23');
     }
 
-    private function renderErrorBody(string $detail): string
+    private function renderErrorBody(string $message): string
     {
-        $escaped = htmlspecialchars($detail, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $escaped = htmlspecialchars($message, ENT_QUOTES | ENT_HTML5, 'UTF-8');
         return <<<HTML
             <!doctype html>
             <html lang="fr">
-            <head><meta charset="utf-8"><title>Erreur de base de données</title></head>
+            <head><meta charset="utf-8"><title>Enregistrement impossible</title></head>
             <body>
-                <h1>Erreur de base de données</h1>
-                <p>Une contrainte de base de données a empêché l'enregistrement.
-                   Cliquez sur le bouton « précédent » de votre navigateur pour
+                <h1>Enregistrement impossible</h1>
+                <p>{$escaped}</p>
+                <p>Cliquez sur le bouton « précédent » de votre navigateur pour
                    retrouver le formulaire et corriger les valeurs.</p>
-                <pre style="white-space:pre-wrap">{$escaped}</pre>
             </body>
             </html>
             HTML;

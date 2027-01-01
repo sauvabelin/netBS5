@@ -52,14 +52,17 @@ class PDFUnite implements ExporterInterface
         return "Liste d'unité";
     }
 
-    private function orderSection(BaseGroupe $groupe) {
+    /** @return array<int, BaseMembre> by id: someone with several functions appears once, at the highest */
+    private function orderSection(BaseGroupe $groupe): array {
 
         $attributions   = $groupe->getActivesAttributions();
         usort($attributions, BaseAttribution::getSortFunction());
 
-        return array_map(function(BaseAttribution $attribution) {
-            return $attribution->getMembre();
-        }, $attributions);
+        $membres = [];
+        foreach($attributions as $attribution)
+            $membres[$attribution->getMembre()->getId()] ??= $attribution->getMembre();
+
+        return $membres;
     }
 
     public function getCategory()
@@ -105,7 +108,7 @@ class PDFUnite implements ExporterInterface
             $pdf->Ln(8);
         }
 
-        $this->title($pdf, 'Total: ' . array_sum(array_map(fn($section) => count($section['membres']), $sections)) . ' membres', 8);
+        $this->title($pdf, 'Total: ' . count(array_replace([], ...array_column($sections, 'membres'))) . ' membres', 8);
 
         return new Response($pdf->Output('S'), 200, [
             'Content-Type' => 'application/pdf'

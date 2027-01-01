@@ -7,6 +7,7 @@ namespace App\Tests\Exporter;
 use App\Entity\BSGroupe;
 use App\Exporter\PDFUnite;
 use App\Tests\Support\InMemoryFichierTrait;
+use App\Tests\Support\PdfTextTrait;
 use NetBS\FichierBundle\Entity\Adresse;
 use NetBS\FichierBundle\Entity\ContactInformation;
 use NetBS\FichierBundle\Entity\Famille;
@@ -17,6 +18,7 @@ use PHPUnit\Framework\TestCase;
 final class PDFUniteTest extends TestCase
 {
     use InMemoryFichierTrait;
+    use PdfTextTrait;
 
     private int $id = 0;
 
@@ -49,12 +51,8 @@ final class PDFUniteTest extends TestCase
     {
         $response = (new PDFUnite($this->createMock(FichierConfig::class)))->export([$groupe]);
         $this->assertSame('application/pdf', $response->headers->get('Content-Type'));
-        $this->assertStringStartsWith('%PDF-', $response->getContent());
 
-        preg_match_all('/stream\n(.*?)\nendstream/s', $response->getContent(), $streams);
-        $texts = array_map(fn ($stream) => mb_convert_encoding((string) @gzuncompress($stream), 'UTF-8', 'ISO-8859-1'), $streams[1]);
-
-        return array_values(array_filter($texts, fn ($text) => str_contains($text, ' Tj')));
+        return $this->pdfPages($response->getContent());
     }
 
     public function test_it_lists_the_unite_and_its_open_sub_groupes(): void
@@ -69,6 +67,31 @@ final class PDFUniteTest extends TestCase
         foreach (['Liste de Berisal', 'EM', 'Élan', 'Dupré2', '04.03.2012', "Rue de l'Été 1", 'Lausanne', '079 111 22 33', 'Total: 3 membres'] as $text)
             $this->assertStringContainsString("($text)", $pages[0]);
         $this->assertStringNotContainsString('Dissoute', $pages[0]);
+    }
+
+    public function test_a_membre_with_two_fonctions_is_listed_and_counted_once(): void
+    {
+        $troupe = $this->unite('Berisal', 3);
+        $last   = $troupe->getActivesAttributions()[2]->getMembre();
+        $this->attribute($last, $troupe, $this->fonction(++$this->id, 200));
+
+        $text = $this->pages($troupe)[0];
+
+        $this->assertSame(1, substr_count($text, '(Dupré3)'));
+        $this->assertLessThan(strpos($text, '(Dupré1)'), strpos($text, '(Dupré3)'), 'at the place of the highest fonction');
+        $this->assertStringContainsString('(Total: 3 membres)', $text);
+    }
+
+    public function test_a_membre_of_two_sections_is_listed_in_both_and_counted_once(): void
+    {
+        $troupe = $this->unite('Berisal', 1);
+        $elan   = $this->unite('Élan', 2, $troupe);
+        $this->attribute($troupe->getActivesAttributions()[0]->getMembre(), $elan, $this->fonction(++$this->id));
+
+        $text = $this->pages($troupe)[0];
+
+        $this->assertSame(4, substr_count($text, '(Marie-Antoinette)'));
+        $this->assertStringContainsString('(Total: 3 membres)', $text);
     }
 
     public function test_long_values_wrap_and_long_lists_continue_on_the_next_page(): void

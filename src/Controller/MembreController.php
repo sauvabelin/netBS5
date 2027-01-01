@@ -10,6 +10,7 @@ use App\Model\CirculaireMembre;
 use NetBS\FichierBundle\Select2\FamilleProvider;
 use NetBS\FichierBundle\Service\FichierConfig;
 use NetBS\SecureBundle\Voter\CRUD;
+use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -27,7 +28,7 @@ class MembreController extends AbstractController
      */
     #[Route('/membre/nouveau', name: 'sauvabelin.membre.add_membre')]
     #[IsGranted('ROLE_SG')]
-    public function pageAddMembreAction(Request $request, FichierConfig $config, EntityManagerInterface $em) {
+    public function pageAddMembreAction(Request $request, FichierConfig $config, EntityManagerInterface $em, LoggerInterface $logger) {
 
         $infos              = new CirculaireMembre();
         $circuMembre        = $request->request->all('circulaire_membre') ?: null;
@@ -67,7 +68,7 @@ class MembreController extends AbstractController
             // BSUser.username) turn into a form-level error and the response
             // becomes 422 — the form re-renders with input intact and the
             // alert banner explains what went wrong.
-            if ($this->flushOrAttachConstraintError($em, $form, $request)) {
+            if ($this->flushOrAttachConstraintError($em, $form, $logger, $request)) {
                 return $this->redirect($this->generateUrl('netbs.fichier.membre.page_membre', array('id' => $membre->getId())));
             }
         }

@@ -1,4 +1,4 @@
-{# A POST with a token: no hover, preview or other site can log someone out.
+{# A POST that only our own pages can send: no hover, preview or other site can log someone out.
    Without Turbo, so that no page of the session stays in its cache. #}
 <form method="post" action="{{ path('netbs.secure.login.logout') }}" data-turbo="false">
     <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">

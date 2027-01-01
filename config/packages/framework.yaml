@@ -1,7 +1,11 @@
 # see https://symfony.com/doc/current/reference/configuration/framework.html
 framework:
     secret: '%env(APP_SECRET)%'
-    csrf_protection: true
+    csrf_protection:
+        enabled: true
+        # Checked by where the request comes from, not against the session: the logout
+        # button also works on a page whose session has ended.
+        stateless_token_ids: [logout]
     http_method_override: false
     handle_all_throwables: true
 

@@ -5,10 +5,15 @@ namespace Ovesco\FacturationBundle\Entity;
 use Doctrine\ORM\Mapping as ORM;
 use Gedmo\Timestampable\Traits\TimestampableEntity;
 use NetBS\FichierBundle\Utils\Entity\RemarqueTrait;
+use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 use Symfony\Component\Serializer\Annotation\Groups;
 
 #[ORM\Table(name: 'ovesco_facturation_comptes')]
 #[ORM\Entity]
+#[UniqueEntity(fields: ['nom'], message: 'Un compte porte déjà ce nom.')]
+#[UniqueEntity(fields: ['iban'], message: 'Un compte a déjà cet IBAN.')]
+#[UniqueEntity(fields: ['qrIban'], message: 'Un compte a déjà ce QR-IBAN.')]
+#[UniqueEntity(fields: ['ccp'], message: 'Un compte a déjà ce CCP.')]
 class Compte
 {
     use TimestampableEntity, RemarqueTrait;

@@ -11,7 +11,7 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Core\Exception\LogoutException;
 
 /**
- * A logout without a valid token: a page left open until its session ended, or an old bookmark.
+ * A logout that did not come from our own button: an old bookmark, or another site.
  * The home page asks for a login if the session is over, and otherwise shows the logout button.
  * Before the firewall's own listener, which answers with a bare 403.
  */
