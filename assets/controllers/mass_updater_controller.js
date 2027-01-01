@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { packForm } from '../lib/pack_form.js';
 import { showToast } from '../lib/toast.js';
 
 export default class extends Controller {
@@ -10,6 +11,11 @@ export default class extends Controller {
     connect() {
         this._bindDeleteButtons();
         this._lockIdentityFields();
+    }
+
+    /** "formdata" event of the rows' form: several fields per row, more than PHP reads. */
+    pack(event) {
+        packForm(event.formData);
     }
 
     propagateAll() {

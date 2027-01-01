@@ -60,7 +60,8 @@
                     <h3>{{ title }}</h3>
                 </div>
 
-                {{ form_start(form, {attr: {novalidate: 'novalidate'}}) }}
+                {{ form_start(form, {attr: {novalidate: 'novalidate', 'data-action': 'formdata->mass-updater#pack'}}) }}
+                {{ form_errors(form) }}
                 <input type="hidden" name="_return_url" value="{{ returnUrl|default('') }}">
 
                 {% include '@NetBSCore/updater/updater.partial.twig' %}

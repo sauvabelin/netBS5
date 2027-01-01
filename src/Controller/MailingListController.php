@@ -5,6 +5,7 @@ namespace App\Controller;
 use Doctrine\ORM\EntityManagerInterface;
 use NetBS\CoreBundle\Service\ListBridgeManager;
 use NetBS\CoreBundle\Service\LoaderManager;
+use NetBS\CoreBundle\Utils\LargePost;
 use NetBS\FichierBundle\Mapping\BaseMembre;
 use NetBS\FichierBundle\Service\FichierConfig;
 use NetBS\SecureBundle\Mapping\BaseUser;
@@ -27,7 +28,7 @@ class MailingListController extends AbstractController
         LoaderManager $loaderManager,
         ListBridgeManager $listBridgeManager
     ): Response {
-        $selectedIds = $request->request->all('selectedIds');
+        $selectedIds = LargePost::ids($request, 'selectedIds');
         $type = $request->request->get('type', '');
         $itemsClass = base64_decode($request->request->get('itemsClass', ''));
 

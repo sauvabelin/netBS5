@@ -6,6 +6,7 @@ use Ovesco\FacturationBundle\Util\IdList;
 use Doctrine\ORM\EntityManagerInterface;
 use NetBS\CoreBundle\Searcher\SearcherManager;
 use NetBS\CoreBundle\Service\ListBridgeManager;
+use NetBS\CoreBundle\Utils\LargePost;
 use Ovesco\FacturationBundle\Entity\Creance;
 use Ovesco\FacturationBundle\Form\MassCreanceType;
 use Ovesco\FacturationBundle\Form\MergeCreancesToFactureType;
@@ -44,8 +45,8 @@ class CreanceController extends AbstractController
 
         $mass = new MassCreances();
         $mass->setItemsClass($request->request->get('itemsClass'));
-        if ($request->request->all('selectedIds'))
-            $mass->setSelectedIds(IdList::encode($request->request->all('selectedIds')));
+        if ($selection = LargePost::ids($request, 'selectedIds'))
+            $mass->setSelectedIds(IdList::encode($selection));
 
         $form = $this->createForm(MassCreanceType::class, $mass);
         $form->handleRequest($request);
@@ -122,7 +123,7 @@ class CreanceController extends AbstractController
     public function mergeCreances(Request $request, EntityManagerInterface $em, FacturePackBuilder $packBuilder) {
 
         $merger = new MergeCreancesToFacture();
-        $merger->setCreanceIds(IdList::encode($request->request->all('creanceIds')));
+        $merger->setCreanceIds(IdList::encode(LargePost::ids($request, 'creanceIds')));
         $form = $this->createForm(MergeCreancesToFactureType::class, $merger);
         $form->handleRequest($request);
 

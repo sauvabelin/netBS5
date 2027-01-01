@@ -7,6 +7,7 @@ use NetBS\CoreBundle\Exceptions\UserConstraintException;
 use NetBS\CoreBundle\Model\BaseMassUpdater;
 use NetBS\CoreBundle\Service\History;
 use NetBS\CoreBundle\Service\MassUpdaterManager;
+use NetBS\CoreBundle\Utils\LargePost;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\Extension\Core\Type\CollectionType;
@@ -41,6 +42,8 @@ class MassUpdaterController extends AbstractController
             $this->addFlash('warning', "Opération de modification interrompue, veuillez réessayer.");
             return $this->redirectToRoute('netbs.core.home.dashboard');
         }
+
+        LargePost::unpack($request);
 
         $class      = null;
         $ids        = null;

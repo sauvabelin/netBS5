@@ -4,6 +4,7 @@ namespace Ovesco\FacturationBundle\Controller;
 
 use Ovesco\FacturationBundle\Util\IdList;
 use Doctrine\ORM\EntityManagerInterface;
+use NetBS\CoreBundle\Utils\LargePost;
 use NetBS\CoreBundle\Utils\Modal;
 use Ovesco\FacturationBundle\Entity\Facture;
 use Ovesco\FacturationBundle\Entity\Rappel;
@@ -29,7 +30,7 @@ class RappelController extends AbstractController
     public function addModalAction(Request $request, EntityManagerInterface $em) {
 
         $mass = new MassRappel();
-        $mass->setSelectedIds(IdList::encode($request->request->all('selectedIds')));
+        $mass->setSelectedIds(IdList::encode(LargePost::ids($request, 'selectedIds')));
         $form = $this->createForm(MassRappelType::class, $mass);
         $form->handleRequest($request);
 
