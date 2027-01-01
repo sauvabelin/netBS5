@@ -111,3 +111,5 @@ services:
     NetBS\SecureBundle\EventSubscriber\ResetTrustOnPasswordResetListener: ~
 
     NetBS\SecureBundle\EventSubscriber\RecordRecentAuthenticationListener: ~
+
+    NetBS\SecureBundle\EventSubscriber\StaleLogoutListener: ~

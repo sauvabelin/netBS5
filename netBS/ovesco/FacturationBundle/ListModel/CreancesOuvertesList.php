@@ -72,4 +72,9 @@ class CreancesOuvertesList extends AjaxModel
     public function searchTerms(): array {
         return ['titre'];
     }
+
+    public function getRequiredRole(): string
+    {
+        return 'ROLE_TRESORIER';
+    }
 }

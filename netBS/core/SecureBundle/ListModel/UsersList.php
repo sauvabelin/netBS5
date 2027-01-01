@@ -33,6 +33,11 @@ class UsersList extends AjaxModel
         return ['username'];
     }
 
+    public function getRequiredRole(): string
+    {
+        return 'ROLE_ADMIN';
+    }
+
     /**
      * Returns the class of items managed by this list
      * @return string

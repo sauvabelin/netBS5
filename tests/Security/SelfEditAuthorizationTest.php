@@ -67,4 +67,34 @@ final class SelfEditAuthorizationTest extends WebTestCase
         $this->assertResponseStatusCodeSame(403);
         $this->assertSame('self-edit@example.test', $this->reloadUser($this->client, 'self-edit-user')->getEmail());
     }
+
+    /** PropertyAccessor finds setEmail() for all of these; an address only changes through a verified link. */
+    public function test_an_admin_cannot_change_an_email_inline_under_any_spelling(): void
+    {
+        $this->client->loginUser($this->persistUser($this->client, 'self-edit-admin', roles: ['ROLE_USER', 'ROLE_ADMIN']), 'netbs');
+
+        foreach (['email', 'Email', '_email', 'email_'] as $field) {
+            $this->editSelf(['field' => $field, 'type' => 'text'], 'attacker@example.test');
+
+            $this->assertSame('self-edit@example.test', $this->storedValue('email'), $field);
+            $this->assertResponseStatusCodeSame(403, $field);
+        }
+    }
+
+    public function test_an_admin_can_still_switch_an_access_inline(): void
+    {
+        $this->client->loginUser($this->persistUser($this->client, 'self-edit-admin', roles: ['ROLE_USER', 'ROLE_ADMIN']), 'netbs');
+        $this->assertSame(1, (int) $this->storedValue('wiki_account'));
+
+        $this->editSelf(['field' => 'wikiAccount', 'type' => 'switch'], ['']);
+
+        $this->assertResponseIsSuccessful();
+        $this->assertSame(0, (int) $this->storedValue('wiki_account'));
+    }
+
+    private function storedValue(string $column): mixed
+    {
+        return $this->client->getContainer()->get('doctrine.orm.entity_manager')->getConnection()
+            ->fetchOne("SELECT $column FROM sauvabelin_netbs_users WHERE username = 'self-edit-user'");
+    }
 }

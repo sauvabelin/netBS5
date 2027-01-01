@@ -23,14 +23,7 @@ final class RecentAuthenticationTest extends WebTestCase
         $client = static::createClient();
         $this->persistUser($client, 'reauth-remember', 'reauth-remember@example.test', self::PASSWORD, ['ROLE_USER']);
 
-        $crawler = $client->request('GET', '/netBS/secure/login');
-        $form = $crawler->filter('form')
-            ->reduce(fn ($f) => $f->filter('input[name="_username"]')->count() > 0)
-            ->form();
-        $form['_username'] = 'reauth-remember';
-        $form['_password'] = self::PASSWORD;
-        $form['_remember_me']->tick();
-        $client->submit($form);
+        $this->passwordLogin($client, 'reauth-remember', self::PASSWORD, rememberMe: true);
         $this->assertNotNull($client->getCookieJar()->get('REMEMBERME', '/netBS'));
 
         // A fresh password login is recent: a guarded page opens without asking again.

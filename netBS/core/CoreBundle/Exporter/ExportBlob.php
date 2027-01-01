@@ -31,18 +31,20 @@ class ExportBlob
      */
     protected $configId;
 
-    /**
-     * ExportBlob constructor.
-     * @param Request $request
-     */
-    public function __construct(Request $request)
+    public function __construct(string $itemsClass, array $ids, string $exporterAlias)
     {
-        $data                   = json_decode($request->request->get('data'), true);
         $this->key              = 'exporter_blob_' . uniqid() . time();
-        $this->configId         = isset($data['configId']) ? $data['configId'] : null;
-        $this->exporterAlias    = $data['exporterAlias'];
-        $this->itemsClass       = base64_decode($data['itemsClass']);
-        $this->ids              = $data['selectedIds'];
+        $this->exporterAlias    = $exporterAlias;
+        $this->itemsClass       = $itemsClass;
+        $this->ids              = $ids;
+    }
+
+    /** The selection posted by post_link_controller.js. */
+    public static function fromRequest(Request $request): self
+    {
+        $data = json_decode($request->request->get('data'), true);
+
+        return new self(base64_decode($data['itemsClass']), $data['selectedIds'], $data['exporterAlias']);
     }
 
     /**

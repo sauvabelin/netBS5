@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Tests\Security;
 
 use App\Tests\Support\VoterTestTrait;
+use Doctrine\ORM\AbstractQuery;
 use Doctrine\ORM\EntityManagerInterface;
-use Doctrine\ORM\EntityRepository;
 use NetBS\SecureBundle\Service\NetBSRoleHierarchy;
 use PHPUnit\Framework\TestCase;
 
@@ -18,10 +18,10 @@ final class NetBSRoleHierarchyTest extends TestCase
     private function hierarchy(): NetBSRoleHierarchy
     {
         $this->role('ROLE_SG'); // builds the tree
-        $repository = $this->createMock(EntityRepository::class);
-        $repository->method('findAll')->willReturn(array_values($this->roleTree));
+        $query = $this->createMock(AbstractQuery::class);
+        $query->method('getResult')->willReturn(array_values($this->roleTree));
         $em = $this->createMock(EntityManagerInterface::class);
-        $em->method('getRepository')->willReturn($repository);
+        $em->method('createQuery')->willReturn($query);
 
         return new NetBSRoleHierarchy($em);
     }

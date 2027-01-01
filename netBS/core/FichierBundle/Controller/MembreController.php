@@ -21,6 +21,7 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
  * Class MembreController
@@ -119,6 +120,7 @@ class MembreController extends AbstractController
      * @return Response
      */
     #[Route('/search', name: 'netbs.fichier.membre.search')]
+    #[IsGranted('ROLE_READ_EVERYWHERE')]
     public function searchMembreAction(SearcherManager $searcher) {
         $instance = $searcher->bind($this->config->getMembreClass());
         return $searcher->render($instance);

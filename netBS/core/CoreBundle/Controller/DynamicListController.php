@@ -7,6 +7,7 @@ use NetBS\CoreBundle\Entity\DynamicList;
 use NetBS\CoreBundle\Form\DynamicListShareType;
 use NetBS\CoreBundle\Form\DynamicListType;
 use NetBS\CoreBundle\Service\DynamicListManager;
+use NetBS\CoreBundle\Utils\LargePost;
 use NetBS\CoreBundle\Utils\Modal;
 use NetBS\SecureBundle\Service\SecureConfig;
 use NetBS\SecureBundle\Voter\CRUD;
@@ -164,7 +165,7 @@ class DynamicListController extends AbstractController
     public function addItemsToList(Request $request, DynamicListManager $dynamics, EntityManagerInterface $em) {
 
         $listId     = $request->request->get('listId');
-        $listItems  = $request->request->all('selectedIds');
+        $listItems  = LargePost::ids($request, 'selectedIds');
         $itemsClass = base64_decode($request->request->get('itemsClass'));
 
         return $this->successResponse($this->performListAddage($listId, $listItems, $itemsClass, $em, $dynamics));

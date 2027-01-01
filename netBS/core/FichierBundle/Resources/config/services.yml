@@ -113,6 +113,7 @@ services:
         tags:
             - { name: kernel.event_listener, event: netbs.menu.extend, method: onMenuConfigure, priority: 80 }
 
+    NetBS\FichierBundle\Subscriber\AppointmentSubscriber: ~
     NetBS\FichierBundle\Subscriber\DoctrineMapperSubscriber: ~
     NetBS\FichierBundle\Subscriber\DoctrinePostLoadContactSubscriber: ~
 

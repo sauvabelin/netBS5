@@ -23,6 +23,16 @@ class Select2ProviderManager
         throw new \Exception("No select2 provider found for the class $class.");
     }
 
+    /** Whether everyone may pick this item, even without the right to read it. */
+    public function isUnrestricted(object $item): bool {
+
+        foreach($this->providers as $provider)
+            if($provider instanceof UnrestrictedSelect2ProviderInterface && is_a($item, $provider->getManagedClass()))
+                return true;
+
+        return false;
+    }
+
     public function getProviders() {
 
         return $this->providers;

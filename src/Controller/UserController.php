@@ -20,6 +20,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[Route('/user')]
 class UserController extends AbstractController
 {
+    // The page shows initial passwords.
+    #[IsGranted('ROLE_SG')]
     #[Route('/latest-accounts', name: 'sauvabelin.user.latest_created')]
     public function latestCreatedAction() {
 

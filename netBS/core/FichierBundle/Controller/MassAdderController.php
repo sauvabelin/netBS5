@@ -7,6 +7,7 @@ use NetBS\CoreBundle\Controller\MassUpdaterController;
 use NetBS\CoreBundle\Service\History;
 use NetBS\CoreBundle\Service\ListBridgeManager;
 use NetBS\CoreBundle\Service\MassUpdaterManager;
+use NetBS\CoreBundle\Utils\LargePost;
 use NetBS\FichierBundle\Service\FichierConfig;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\HttpFoundation\Request;
@@ -38,6 +39,8 @@ class MassAdderController extends MassUpdaterController
             $this->addFlash('warning', "Opération  d'ajout interrompue, veuillez réessayer.");
             return $this->redirectToRoute('netbs.core.home.dashboard');
         }
+
+        LargePost::unpack($request);
 
         $data       = json_decode($request->request->get('data'), true);
         $items      = [];

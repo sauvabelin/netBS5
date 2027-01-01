@@ -29,27 +29,18 @@ class ExportController extends AbstractController
      * @param Request $request
      * @return Response
      */
-    #[Route('/export/selected', name: 'netbs.core.export.export_selected')]
+    #[Route('/export/selected', name: 'netbs.core.export.export_selected', methods: ['POST'])]
     public function generateExportBlobAction(Request $request, ExporterManager $manager, EntityManagerInterface $em, LoaderManager $loaderManager, ListBridgeManager $listBridgeManager, RequestStack $requestStack) {
 
-        $session    = $requestStack->getSession();
-        $blob       = new ExportBlob($request);
+        $blob       = ExportBlob::fromRequest($request);
         $exporter   = $manager->getExporterByAlias($blob->getExporterAlias());
 
-        if(!$exporter instanceof ConfigurableExporterInterface) {
+        $requestStack->getSession()->set($blob->getKey(), serialize($blob));
 
-            $session->set($blob->getKey(), serialize($blob));
-            return $this->generateExportAction($blob->getKey(), $manager, $em, $loaderManager, $listBridgeManager, $requestStack);
-        }
+        if($exporter instanceof ConfigurableExporterInterface)
+            return $this->redirectToRoute('netbs.core.export.check_settings', array('blobKey' => $blob->getKey()));
 
-        else {
-
-            $configs = $this->getUserConfigurations($exporter, $em);
-            $blob->setConfigId($configs[0]->getId());
-            $session->set($blob->getKey(), serialize($blob));
-        }
-
-        return $this->redirectToRoute('netbs.core.export.check_settings', array('blobKey' => $blob->getKey()));
+        return $this->generateExportAction($blob->getKey(), $manager, $em, $loaderManager, $listBridgeManager, $requestStack);
     }
 
     /**
@@ -136,6 +127,12 @@ class ExportController extends AbstractController
         $blob               = unserialize($requestStack->getSession()->get($blobKey));
         $exporter           = $manager->getExporterByAlias($blob->getExporterAlias());
         $configs            = $this->getUserConfigurations($exporter, $em);
+
+        if(!$blob->getConfigId()) {
+            $blob->setConfigId($configs[0]->getId());
+            $requestStack->getSession()->set($blobKey, serialize($blob));
+        }
+
         $configContainer    = $em->find(ExportConfiguration::class, $blob->getConfigId());
         $form               = $this->createForm($exporter->getConfigFormClass(), $configContainer->getConfiguration());
 

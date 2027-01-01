@@ -3,7 +3,6 @@
 namespace NetBS\FichierBundle\Controller;
 
 use Doctrine\ORM\EntityManagerInterface;
-use Doctrine\ORM\Query\ResultSetMapping;
 use NetBS\CoreBundle\Block\CardBlock;
 use NetBS\CoreBundle\Block\LayoutManager;
 use NetBS\CoreBundle\Block\Model\Tab;
@@ -49,6 +48,12 @@ class GroupeController extends AbstractController
      */
     #[Route('/groupe/statistics/effectifs/{id}', name: 'netbs.fichier.groupe.statistics_effectifs')]
     public function getGroupeEffectifsStats(Request $request, $id, EntityManagerInterface $em) {
+        /** @var BaseGroupe $groupe */
+        $groupe = $em->find($this->getGroupeClass(), $id) ?? throw $this->createNotFoundException();
+
+        if (!$this->isGranted(CRUD::READ, $groupe))
+            throw $this->createAccessDeniedException("Vous n'avez pas les accès requis pour consulter ce groupe");
+
         $beginStr = $request->query->get('begin');
         $endStr = $request->query->get('end');
 
@@ -63,27 +68,12 @@ class GroupeController extends AbstractController
             return new JsonResponse(['error' => 'Format de date invalide.'], 400);
         }
 
-        $steps = $request->query->get('steps') ?: 50;
+        $steps = min(200, max(1, intval($request->query->get('steps') ?: 50)));
         $diff = $end->getTimestamp() - $begin->getTimestamp();
-        $groupClass = $this->config->getGroupeClass();
 
-        $rsm = new ResultSetMapping();
-        $rsm->addEntityResult($groupClass, 'u');
-        $rsm->addFieldResult('u', 'id', 'id');
-        $tableName = $em->getClassMetadata($groupClass)->getTableName();
-
-        $query = $em->createNativeQuery("
-select  id,
-        parent_id
-from    (select * from $tableName
-         order by parent_id, id) $tableName,
-        (select @pv := ?) initialisation
-where   find_in_set(parent_id, @pv) > 0
-and     @pv := concat(@pv, ',', id)
-        ", $rsm);
-
-        $query->setParameter(1, $id);
-        $groupIds = array_merge([$id], array_map(function($ar) { return $ar['id'];}, $query->getArrayResult()));
+        // Loads every groupe with its enfants at once: walking the tree would otherwise run a query per groupe.
+        $em->createQuery("SELECT g, e FROM {$this->getGroupeClass()} g LEFT JOIN g.enfants e")->getResult();
+        $groupIds = array_map(fn(BaseGroupe $g) => $g->getId(), [$groupe, ...$groupe->getEnfantsRecursive()]);
         $attributions = $em->createQueryBuilder()
             ->from($this->config->getAttributionClass(), 'a')
             ->select('a, m')
@@ -94,7 +84,7 @@ and     @pv := concat(@pv, ',', id)
             ->getResult();
 
         $stats = [];
-        for ($i = 0; $i < intval($steps); $i++) {
+        for ($i = 0; $i < $steps; $i++) {
             $palier = (int)ceil(($diff / $steps) * $i);
             $date = ((new \DateTime('@' . ($begin->getTimestamp() + $palier)))->setTimezone($begin->getTimezone()));
             $aInt = $date->getTimestamp();
@@ -120,11 +110,7 @@ and     @pv := concat(@pv, ',', id)
             $stats[] = $pallierData;
         }
 
-        $response = new JsonResponse($stats);
-        $response->setMaxAge(86400);
-        $response->setPublic();
-
-        return $response;
+        return new JsonResponse($stats);
     }
 
     /**

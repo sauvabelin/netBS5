@@ -6,6 +6,7 @@ use Ovesco\FacturationBundle\Util\IdList;
 use Doctrine\ORM\EntityManagerInterface;
 use NetBS\CoreBundle\Searcher\SearcherManager;
 use NetBS\CoreBundle\Service\PreviewerManager;
+use NetBS\CoreBundle\Utils\LargePost;
 use NetBS\CoreBundle\Utils\Modal;
 use Ovesco\FacturationBundle\Entity\Facture;
 use Ovesco\FacturationBundle\Service\FactureModelResolver;
@@ -143,7 +144,7 @@ class FactureController extends AbstractController
     #[Route('/modal-assign-model', name: 'ovesco.facturation.facture.assign_model_modal')]
     public function assignModelModalAction(Request $request, EntityManagerInterface $em) {
         $mass = new MassAssignModel();
-        $mass->setSelectedIds(IdList::encode($request->request->all('selectedIds')));
+        $mass->setSelectedIds(IdList::encode(LargePost::ids($request, 'selectedIds')));
         $form = $this->createForm(MassAssignModelType::class, $mass);
         $form->handleRequest($request);
 

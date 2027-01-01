@@ -32,7 +32,8 @@
 
     {% block importmap %}{{ importmap('app') }}{% endblock %}
 </head>
-<body class="{% block bodyClass %}{% endblock %}">
+{# Turbo loads links on hover. Only where every link just opens a page: menubar.partial.twig. #}
+<body class="{% block bodyClass %}{% endblock %}" data-turbo-prefetch="false">
 
 {{ _main_content }}
 

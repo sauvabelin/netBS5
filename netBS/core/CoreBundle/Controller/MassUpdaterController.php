@@ -3,9 +3,11 @@
 namespace NetBS\CoreBundle\Controller;
 
 use Doctrine\ORM\EntityManagerInterface;
+use NetBS\CoreBundle\Exceptions\UserConstraintException;
 use NetBS\CoreBundle\Model\BaseMassUpdater;
 use NetBS\CoreBundle\Service\History;
 use NetBS\CoreBundle\Service\MassUpdaterManager;
+use NetBS\CoreBundle\Utils\LargePost;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\Extension\Core\Type\CollectionType;
@@ -40,6 +42,8 @@ class MassUpdaterController extends AbstractController
             $this->addFlash('warning', "Opération de modification interrompue, veuillez réessayer.");
             return $this->redirectToRoute('netbs.core.home.dashboard');
         }
+
+        LargePost::unpack($request);
 
         $class      = null;
         $ids        = null;
@@ -98,17 +102,22 @@ class MassUpdaterController extends AbstractController
         if($massForm->isSubmitted() && $massForm->isValid()) {
 
             $items  = $massForm->getData()['items'];
-            foreach($items as $item)
-                $em->persist($item);
 
-            $em->flush();
+            try {
+                foreach($items as $item)
+                    $em->persist($item);
 
-            $this->addFlash('success', "Modifications enregistrées pour " . count($items) . " éléments");
+                $em->flush();
 
-            if ($returnUrl) {
-                return new RedirectResponse($returnUrl);
+                $this->addFlash('success', "Modifications enregistrées pour " . count($items) . " éléments");
+
+                if ($returnUrl) {
+                    return new RedirectResponse($returnUrl);
+                }
+                return $history->getPreviousRoute(3);
+            } catch (UserConstraintException $exception) {
+                $this->addFlash('error', $exception->getMessage());
             }
-            return $history->getPreviousRoute(3);
         }
 
         $response = $this->render('@NetBSCore/updater/updater.html.twig', array(
@@ -139,26 +148,11 @@ class MassUpdaterController extends AbstractController
         $returnUrl = $request->request->get('_return_url')
             ?: $request->headers->get('referer', '');
 
-        if ($returnUrl && !$this->isLocalUrl($returnUrl, $request)) {
+        if ($returnUrl && !History::isSafeReturnUrl($returnUrl, $request->getSchemeAndHttpHost())) {
             return '';
         }
 
         return $returnUrl;
-    }
-
-    private function isLocalUrl(string $url, Request $request): bool
-    {
-        return self::isSafeReturnUrl($url, $request->getSchemeAndHttpHost());
-    }
-
-    public static function isSafeReturnUrl(string $url, string $schemeAndHost): bool
-    {
-        // "//host" and "/\host" are protocol-relative to browsers.
-        if (str_starts_with($url, '/')) {
-            return !str_starts_with($url, '//') && !str_starts_with($url, '/\\');
-        }
-
-        return $url === $schemeAndHost || str_starts_with($url, $schemeAndHost . '/');
     }
 
     /**

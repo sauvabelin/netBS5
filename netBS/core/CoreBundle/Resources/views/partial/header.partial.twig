@@ -22,7 +22,7 @@
                     <a class="dropdown-item" href="{{ path('netbs.fichier.membre.page_membre', {id: app.user.membre.id}) }}">{{ app.user.membre.fullname }}</a>
                     {% endif %}
                     <a class="dropdown-item" href="{{ path('netbs.secure.user.account_page') }}">Mon compte</a>
-                    <a class="dropdown-item" href="{{ path('netbs.secure.login.logout') }}">Déconnexion</a>
+                    {{ include('@NetBSSecure/login/_logout_form.html.twig', {class: 'dropdown-item', label: 'Déconnexion'}) }}
                 </div>
             </div>
         </div>

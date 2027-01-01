@@ -98,29 +98,31 @@ class SearcherManager
 
     public function render(SearchInstance $instance, array $params = []) {
 
-        $previous = $this->getPreviousIds();
-        $previous = is_array($previous) ? $previous : [];
-        if ($this->merge()) $instance->getSearcher()->addPreviousResults($previous);
+        $searcher   = $instance->getSearcher();
+        $merge      = $this->request->get('merge_with_previous') !== null;
+        $currentIds = [];
 
-        $currentIds = array_unique(array_merge(
-            array_map(function($item) { return $item->getId(); }, $instance->getSearcher()->getResults()),
-            $previous
-        ));
+        if ($merge) {
+            $previous   = $this->getPreviousIds();
+            $searcher->addPreviousResults($previous);
+            $currentIds = array_values(array_unique(array_merge(
+                array_map(fn($item) => $item->getId(), $searcher->getResults()),
+                $previous
+            )));
+        }
 
         $form   = $instance->getForm();
-        return new Response($this->twig->render($instance->getSearcher()->getFormTemplate(), array_merge($params, [
+        return new Response($this->twig->render($searcher->getFormTemplate(), array_merge($params, [
             'form'          => $form->createView(),
-            'searcher'      => $instance->getSearcher(),
-            'merge'         => $this->merge(),
-            'currentIds'    => $this->merge() ? serialize($currentIds) : serialize([]),
+            'searcher'      => $searcher,
+            'merge'         => $merge,
+            'currentIds'    => json_encode($currentIds),
         ])));
     }
 
-    private function merge() {
-        return $this->request->get('merge_with_previous') !== null;
-    }
-
-    private function getPreviousIds() {
-        return unserialize($this->request->request->get('previous_results'));
+    // JSON, never unserialize(): the field comes from the browser and could build any object.
+    private function getPreviousIds(): array {
+        $ids = json_decode((string) $this->request->request->get('previous_results'), true);
+        return is_array($ids) ? array_filter($ids, 'is_int') : [];
     }
 }

@@ -65,4 +65,9 @@ abstract class AbstractFacturesImpressionList extends AjaxModel
     {
         return [];
     }
+
+    public function getRequiredRole(): string
+    {
+        return 'ROLE_TRESORIER';
+    }
 }

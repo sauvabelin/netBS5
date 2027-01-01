@@ -75,7 +75,7 @@ export default class extends Controller {
         const formData = new FormData();
         formData.append('itemsClass', itemsClass);
         formData.append('listId', listId);
-        ids.forEach((id) => formData.append('selectedIds[]', id));
+        formData.append('selectedIds', JSON.stringify(ids)); // read by LargePost::ids
 
         fetch(this.addUrlValue, { method: 'POST', body: formData })
             .then((r) => r.json())

@@ -460,8 +460,12 @@ class APMBSController extends AbstractController
         ], Modal::renderModal($form));
     }
 
-    #[Route('/reservation/{id}/close', name: 'sauvabelin.apmbs.reservation.close')]
-    public function closeAction(APMBSReservation $reservation, EntityManagerInterface $em) {
+    #[Route('/reservation/{id}/close', name: 'sauvabelin.apmbs.reservation.close', methods: ['POST'])]
+    public function closeAction(Request $request, APMBSReservation $reservation, EntityManagerInterface $em) {
+        if (!$this->isCsrfTokenValid('reservation_close_' . $reservation->getId(), (string) $request->request->get('_token'))) {
+            throw $this->createAccessDeniedException('Invalid CSRF token.');
+        }
+
         $log = new ReservationLog();
         $log->setUsername($this->getUser()->getUserIdentifier());
         $log->setReservation($reservation);

@@ -98,7 +98,7 @@ class TwoFactorLoginTest extends WebTestCase
         $this->submitTwoFactorCode($client, $codes[0]);
         $this->assertFullyLoggedIn($client);
 
-        $client->request('GET', '/netBS/secure/logout');
+        $this->logout($client);
         $this->passwordLogin($client, 'tfa-backup', self::PASSWORD);
         $this->submitTwoFactorCode($client, $codes[0]);
 
@@ -116,14 +116,14 @@ class TwoFactorLoginTest extends WebTestCase
         $this->submitTwoFactorCode($client, $this->totpCode($secret), trust: true);
         $this->assertFullyLoggedIn($client);
 
-        $client->request('GET', '/netBS/secure/logout');
+        $this->logout($client);
         $this->passwordLogin($client, 'tfa-trusted', self::PASSWORD);
         $this->assertFullyLoggedIn($client);
 
         $this->reloadUser($client, 'tfa-trusted')->bumpTrustedVersion();
         $client->getContainer()->get('doctrine.orm.entity_manager')->flush();
 
-        $client->request('GET', '/netBS/secure/logout');
+        $this->logout($client);
         $this->passwordLogin($client, 'tfa-trusted', self::PASSWORD);
         $this->assertInstanceOf(TwoFactorTokenInterface::class, $this->token($client));
     }
@@ -134,14 +134,7 @@ class TwoFactorLoginTest extends WebTestCase
         $user = $this->persistUser($client, 'tfa-remember', 'tfa-remember@example.test', self::PASSWORD, ['ROLE_USER']);
         $secret = $this->enableTotp($client, $user);
 
-        $crawler = $client->request('GET', '/netBS/secure/login');
-        $form = $crawler->filter('form')
-            ->reduce(fn ($f) => $f->filter('input[name="_username"]')->count() > 0)
-            ->form();
-        $form['_username'] = 'tfa-remember';
-        $form['_password'] = self::PASSWORD;
-        $form['_remember_me']->tick();
-        $client->submit($form);
+        $this->passwordLogin($client, 'tfa-remember', self::PASSWORD, rememberMe: true);
 
         $this->assertInstanceOf(TwoFactorTokenInterface::class, $this->token($client));
         $this->assertNull($client->getCookieJar()->get('REMEMBERME', '/netBS'));
@@ -162,7 +155,7 @@ class TwoFactorLoginTest extends WebTestCase
         $this->passwordLogin($client, 'tfa-reset', self::PASSWORD);
         $this->submitTwoFactorCode($client, $this->totpCode($secret), trust: true);
         $this->assertFullyLoggedIn($client);
-        $client->request('GET', '/netBS/secure/logout');
+        $this->logout($client);
 
         $client->enableProfiler();
         $token = $this->requestResetAndExtractToken($client, 'tfa-reset');

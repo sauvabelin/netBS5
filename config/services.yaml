@@ -168,6 +168,22 @@ services:
       $rootParent: 'ROLE_QM'
     tags: ['netbs.role_tree_source']
 
+  # The remember-me cookie carries the permanent username, so only BSUserProvider may resolve it.
+  # Symfony's own remember_me options would use the provider of form_login, which takes the
+  # name typed at sign-in and could find someone else.
+  app.remember_me_handler:
+    class: Symfony\Component\Security\Http\RememberMe\SignatureRememberMeHandler
+    arguments:
+      $signatureHasher: !service
+        class: Symfony\Component\Security\Core\Signature\SignatureHasher
+        autowire: true
+        # A new password ends every remembered login.
+        arguments: { $signatureProperties: ['password'], $secret: '%kernel.secret%', $purpose: 'remember_me:netbs' }
+      $userProvider: '@App\Security\BSUserProvider'
+      # secure: null follows the request
+      $options: { lifetime: 604800, path: /netBS, secure: null, samesite: lax }
+    tags: [{ name: monolog.logger, channel: security }]
+
 imports:
   - { resource: "@NetBSCoreBundle/Resources/config/services.yml" }
   - { resource: "@NetBSFichierBundle/Resources/config/services.yml" }

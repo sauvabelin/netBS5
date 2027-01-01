@@ -96,7 +96,7 @@ class UserController extends AbstractController
             $this->addFlash('danger', $e->getMessage());
         }
 
-        return $history->getPreviousRoute() ?? $this->redirectToRoute('netbs.secure.user.list_users');
+        return $history->getPreviousRoute();
     }
 
     /**

@@ -31,8 +31,6 @@ services:
             $contexts: !tagged_iterator netbs.rule_context
             $blocks: !tagged_iterator netbs.rule_block
 
-    NetBS\CoreBundle\Service\FormTypesRegistrer: ~
-
     NetBS\CoreBundle\Validator\Constraints\UserValidator:
         tags:
             - { name: validator.constraint_validator }

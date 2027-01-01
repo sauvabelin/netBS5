@@ -35,11 +35,8 @@ export default class extends Controller {
         }
 
         for (const [key, value] of Object.entries(params)) {
-            if (Array.isArray(value)) {
-                value.forEach((v) => formData.append(key + '[]', v));
-            } else {
-                formData.append(key, value);
-            }
+            // One field for a whole selection: PHP drops what comes after the 1000th (LargePost::ids).
+            formData.append(key, Array.isArray(value) ? JSON.stringify(value) : value);
         }
 
         return formData;

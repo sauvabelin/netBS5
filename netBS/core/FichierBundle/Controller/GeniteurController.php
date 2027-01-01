@@ -41,7 +41,8 @@ class GeniteurController extends AbstractController
         $geniteur       = $this->config->createGeniteur();
         $geniteur->setFamille($famille);
 
-        $form       = $this->createForm(GeniteurType::class, $geniteur);
+        // The famille is the one checked above: the form must not change it.
+        $form       = $this->createForm(GeniteurType::class, $geniteur)->remove('famille');
         $form->handleRequest($request);
 
         if($form->isSubmitted() && $form->isValid()) {

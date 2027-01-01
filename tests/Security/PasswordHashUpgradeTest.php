@@ -36,7 +36,7 @@ class PasswordHashUpgradeTest extends WebTestCase
         $this->assertTrue(str_starts_with($fresh->getPassword(), '$2y$'));
         $this->assertNull($fresh->getSalt());
 
-        $client->request('GET', '/netBS/secure/logout');
+        $this->logout($client);
         $this->passwordLogin($client, 'hash-upgrade', self::PASSWORD);
         $this->assertResponseRedirects();
         $this->assertStringNotContainsString('/secure/login', (string) $client->getResponse()->headers->get('Location'));

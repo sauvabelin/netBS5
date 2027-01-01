@@ -6,14 +6,19 @@ use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\EntityManagerInterface;
 use NetBS\CoreBundle\Select2\Select2ProviderInterface;
 use NetBS\CoreBundle\Select2\Select2ProviderManager;
+use NetBS\SecureBundle\Voter\CRUD;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\CallbackTransformer;
 use Symfony\Component\Form\ChoiceList\View\ChoiceView;
+use Symfony\Component\Form\Event\SubmitEvent;
+use Symfony\Component\Form\Exception\TransformationFailedException;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
+use Symfony\Component\Form\FormEvents;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\Form\FormView;
 use Symfony\Component\OptionsResolver\OptionsResolver;
+use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 
 class AjaxSelect2DocumentType extends AbstractType
 {
@@ -21,10 +26,13 @@ class AjaxSelect2DocumentType extends AbstractType
 
     protected $providerManager;
 
-    public function __construct(EntityManagerInterface $manager, Select2ProviderManager $providerManager)
+    protected $authorization;
+
+    public function __construct(EntityManagerInterface $manager, Select2ProviderManager $providerManager, AuthorizationCheckerInterface $authorization)
     {
         $this->manager          = $manager;
         $this->providerManager  = $providerManager;
+        $this->authorization    = $authorization;
     }
 
     public function configureOptions(OptionsResolver $resolver): void
@@ -82,6 +90,24 @@ class AjaxSelect2DocumentType extends AbstractType
             }
         ));
 
+        // The browser sends the ids: a newly picked record follows the same rule as the Select2
+        // search. Checked before the form writes anything, as a link can itself give the right to
+        // read: a membre may read the famille they were just moved into.
+        $builder->addEventListener(FormEvents::SUBMIT, function (SubmitEvent $event) {
+
+            $linked = $this->records($event->getForm()->getData());
+
+            foreach($this->records($event->getData()) as $record)
+                if(!in_array($record, $linked, true)
+                    && !$this->providerManager->isUnrestricted($record)
+                    && !$this->authorization->isGranted(CRUD::READ, $record))
+                    throw new TransformationFailedException('Record not readable', invalidMessage: "Vous n'avez pas le droit de lier cet élément.");
+        });
+    }
+
+    private function records(mixed $value): array
+    {
+        return is_iterable($value) ? [...$value] : array_filter([$value]);
     }
 
     public function buildView(FormView $view, FormInterface $form, array $options): void

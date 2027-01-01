@@ -11,6 +11,7 @@ use NetBS\FichierBundle\Model\ValidableInterface;
 use NetBS\FichierBundle\Utils\Entity\RemarqueTrait;
 use NetBS\FichierBundle\Utils\Entity\ValidityTrait;
 use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
 /**
  * Groupe
@@ -174,17 +175,44 @@ abstract class BaseGroupe implements ValidableInterface
     }
 
     /**
-     * Get enfants
+     * Every descendant once, even if the groupe was saved under one of them.
      * @return BaseGroupe[]
      */
     public function getEnfantsRecursive() {
 
-        $enfants    = $this->getEnfants()->toArray();
+        $seen   = [$this];
 
-        foreach($this->getEnfants() as $g)
-            $enfants = array_merge($enfants, $g->getEnfantsRecursive());
+        return $this->collectEnfants($seen);
+    }
 
-        return $enfants;
+    private function collectEnfants(array &$seen): array {
+
+        $enfants    = array_filter($this->getEnfants()->toArray(), fn($g) => !in_array($g, $seen, true));
+        $seen       = array_merge($seen, $enfants);
+        $found      = array_values($enfants);
+
+        foreach($enfants as $g)
+            $found = array_merge($found, $g->collectEnfants($seen));
+
+        return $found;
+    }
+
+    #[Assert\Callback]
+    public function validateParent(ExecutionContextInterface $context): void {
+
+        $seen   = [];
+
+        for($groupe = $this->getParent(); $groupe !== null && !in_array($groupe, $seen, true); $groupe = $groupe->getParent()) {
+
+            if($groupe === $this) {
+                $context->buildViolation("Un groupe ne peut pas être placé sous lui-même ou l'un de ses sous-groupes.")
+                    ->atPath('parent')
+                    ->addViolation();
+                return;
+            }
+
+            $seen[] = $groupe;
+        }
     }
 
     /**

@@ -12,6 +12,7 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 #[Route('/obtention-distinction')]
 class ObtentionDistinctionController extends AbstractController
@@ -28,6 +29,8 @@ class ObtentionDistinctionController extends AbstractController
      * @param $membreId
      * @return Response
      */
+    // Everyone may update their own membre, but not give themselves a distinction.
+    #[IsGranted('ROLE_SG')]
     #[Route('/modal/creation/{membreId}', defaults: ['membreId' => null], name: 'netbs.fichier.obtention_distinction.modal_creation')]
     public function modalAddAction(Request $request, $membreId, EntityManagerInterface $em) {
         $odClass        = $this->config->getObtentionDistinctionClass();
