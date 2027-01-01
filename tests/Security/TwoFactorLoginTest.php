@@ -98,7 +98,7 @@ class TwoFactorLoginTest extends WebTestCase
         $this->submitTwoFactorCode($client, $codes[0]);
         $this->assertFullyLoggedIn($client);
 
-        $client->request('GET', '/netBS/secure/logout');
+        $this->logout($client);
         $this->passwordLogin($client, 'tfa-backup', self::PASSWORD);
         $this->submitTwoFactorCode($client, $codes[0]);
 
@@ -116,14 +116,14 @@ class TwoFactorLoginTest extends WebTestCase
         $this->submitTwoFactorCode($client, $this->totpCode($secret), trust: true);
         $this->assertFullyLoggedIn($client);
 
-        $client->request('GET', '/netBS/secure/logout');
+        $this->logout($client);
         $this->passwordLogin($client, 'tfa-trusted', self::PASSWORD);
         $this->assertFullyLoggedIn($client);
 
         $this->reloadUser($client, 'tfa-trusted')->bumpTrustedVersion();
         $client->getContainer()->get('doctrine.orm.entity_manager')->flush();
 
-        $client->request('GET', '/netBS/secure/logout');
+        $this->logout($client);
         $this->passwordLogin($client, 'tfa-trusted', self::PASSWORD);
         $this->assertInstanceOf(TwoFactorTokenInterface::class, $this->token($client));
     }
@@ -162,7 +162,7 @@ class TwoFactorLoginTest extends WebTestCase
         $this->passwordLogin($client, 'tfa-reset', self::PASSWORD);
         $this->submitTwoFactorCode($client, $this->totpCode($secret), trust: true);
         $this->assertFullyLoggedIn($client);
-        $client->request('GET', '/netBS/secure/logout');
+        $this->logout($client);
 
         $client->enableProfiler();
         $token = $this->requestResetAndExtractToken($client, 'tfa-reset');

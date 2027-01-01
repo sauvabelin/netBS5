@@ -2,7 +2,7 @@
     Login code step, rendered by scheb/2fa's FormController (TOTP and email providers).
     Variables from scheb: twoFactorProvider, availableTwoFactorProviders, authenticationError,
     displayTrustedOption, authCodeParameterName, trustedParameterName, isCsrfProtectionEnabled,
-    csrfParameterName, csrfTokenId, checkPathRoute / checkPathUrl, logoutPath.
+    csrfParameterName, csrfTokenId, checkPathRoute / checkPathUrl.
     A backup code is accepted by every provider: "?backup=1" only switches the input to text.
 #}
 {% extends '@NetBSAuth/layout/auth.layout.twig' %}
@@ -81,6 +81,6 @@
         {% else %}
             <li><a href="{{ path('netbs.secure.two_factor.form', {backup: 1}) }}">Utiliser un code de secours</a></li>
         {% endif %}
-        <li><a href="{{ logoutPath ?: path('netbs.secure.login.logout') }}">Annuler et se déconnecter</a></li>
+        <li>{{ include('@NetBSSecure/login/_logout_form.html.twig', {class: 'btn btn-link btn-sm p-0 border-0', label: 'Annuler et se déconnecter'}, with_context = false) }}</li>
     </ul>
 {% endblock %}

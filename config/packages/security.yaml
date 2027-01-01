@@ -85,11 +85,10 @@ security:
                 max_attempts: 5
                 interval: '15 minutes'
             remember_me:
-                secret: '%kernel.secret%'
-                lifetime: 604800
-                path: /netBS
+                service: app.remember_me_handler # config/services.yaml
             logout:
                 path: netbs.secure.login.logout
+                enable_csrf: true # @NetBSSecure/login/_logout_form.html.twig
                 target: netbs.secure.login.login
 
     access_control:

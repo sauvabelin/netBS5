@@ -54,7 +54,10 @@
                             <button class='btn btn-secondary w-100' data-controller="modal" data-modal-url-value='{{ path('sauvabelin.apmbs.reservation.send-invoice', {id: reservation.id}) }}' data-action="click->modal#open">Envoyer la facture</button>
                         </div>
                         <div class="col-6">
-                            <a class='btn btn-secondary w-100' href='{{ path('sauvabelin.apmbs.reservation.close', {id: reservation.id}) }}'>Marquer comme payée</a>
+                            <form method="post" action="{{ path('sauvabelin.apmbs.reservation.close', {id: reservation.id}) }}">
+                                <input type="hidden" name="_token" value="{{ csrf_token('reservation_close_' ~ reservation.id) }}">
+                                <button type="submit" class="btn btn-secondary w-100">Marquer comme payée</button>
+                            </form>
                         </div>
                     </div>
                     <div class="card mt-3">

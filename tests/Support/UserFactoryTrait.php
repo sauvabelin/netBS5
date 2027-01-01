@@ -77,6 +77,13 @@ trait UserFactoryTrait
         $client->submit($form);
     }
 
+    /** Logs out with the button of the user menu. */
+    protected function logout(KernelBrowser $client): void
+    {
+        $crawler = $client->request('GET', '/netBS/secure/user/my-account');
+        $client->submit($crawler->filter('form[action="/netBS/secure/logout"]')->form());
+    }
+
     /**
      * Submits the forgot-password form for $username and returns the token from
      * the reset link in the single email sent. Call after enableProfiler() so the

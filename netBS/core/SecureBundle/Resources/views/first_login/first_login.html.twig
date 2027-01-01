@@ -27,7 +27,7 @@
             {{ form_end(form) }}
 
             <div class="text-center mt-3">
-                <a href="{{ path('netbs.secure.login.logout') }}" class="text-muted small">Se déconnecter</a>
+                {{ include('@NetBSSecure/login/_logout_form.html.twig', {class: 'btn btn-link btn-sm p-0 border-0 text-muted', label: 'Se déconnecter'}, with_context = false) }}
             </div>
         </div>
     </div>

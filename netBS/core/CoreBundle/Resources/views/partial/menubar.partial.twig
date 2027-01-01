@@ -1,4 +1,5 @@
-<div class="menu" id="_menu" data-mobile-target="menu">
+{# Hovering a link here loads its page: no link of the menu may change anything. #}
+<div class="menu" id="_menu" data-mobile-target="menu" data-turbo-prefetch="true">
 
     <a href="{{ path('netbs.core.home.dashboard') }}" class="menu-logo">
         <img src="{{ asset('bundles/netbscore/img/logo.svg') }}" alt="" class="brand-logo" />
