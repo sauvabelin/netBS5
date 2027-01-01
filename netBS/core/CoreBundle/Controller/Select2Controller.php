@@ -3,7 +3,6 @@
 namespace NetBS\CoreBundle\Controller;
 
 use NetBS\CoreBundle\Select2\Select2ProviderManager;
-use NetBS\CoreBundle\Select2\UnrestrictedSelect2ProviderInterface;
 use NetBS\SecureBundle\Voter\CRUD;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -32,7 +31,7 @@ class Select2Controller extends AbstractController
         $results    = [];
         foreach($items as $item) {
 
-            if ($provider instanceof UnrestrictedSelect2ProviderInterface || $this->isGranted(CRUD::READ, $item)) {
+            if ($select2ProviderManager->isUnrestricted($item) || $this->isGranted(CRUD::READ, $item)) {
                 $row = ['id' => $provider->toId($item), 'text' => $provider->toString($item)];
                 if (method_exists($provider, 'toSubtitle')) {
                     $subtitle = $provider->toSubtitle($item);

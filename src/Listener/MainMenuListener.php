@@ -23,18 +23,15 @@ class MainMenuListener
     public function onMenuConfigure(ExtendMainMenuEvent $event)
     {
         $menu   = $event->getMenu();
-        $links  = $menu->getCategory('app')->getLinks();
 
         /** @var BSUser $user */
         $user   = $this->storage->getToken()->getUser();
 
-        foreach($links as $link)
-            if($link->getKey() === 'fichier' && $user->hasRole('ROLE_SG'))
-                $link->addSubLink('Ajouter un membre', 'sauvabelin.membre.add_membre');
-
         $adminCategory  = $menu->getCategory('secure.admin');
 
         if($user->hasRole("ROLE_SG")) {
+            $menu->getCategory('app')->getLink('fichier')
+                ->addSubLink('Ajouter un membre', 'sauvabelin.membre.add_membre');
             $adminCategory->getLink('netbs.secure.admin.users')
                 ->addSubLink('Derniers comptes', 'sauvabelin.user.latest_created');
         }

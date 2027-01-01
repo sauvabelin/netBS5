@@ -7,6 +7,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use NetBS\CoreBundle\Entity\DynamicList;
 use NetBS\CoreBundle\Exceptions\UserConstraintException;
 use NetBS\CoreBundle\Model\XEditable;
+use NetBS\CoreBundle\Select2\Select2ProviderManager;
 use NetBS\CoreBundle\Service\FormTypesRegistrer;
 use NetBS\SecureBundle\Mapping\BaseUser;
 use NetBS\SecureBundle\Voter\CRUD;
@@ -20,36 +21,33 @@ use Symfony\Component\Routing\Annotation\Route;
 class XEditableController extends AbstractController
 {
     #[Route('/utils/xeditable', name: 'netbs.core.xeditable.endpoint')]
-    public function endpointAction(Request $request, EntityManagerInterface $em, PropertyAccessorInterface $accessor, FormTypesRegistrer $registrer, LoggerInterface $logger)
+    public function endpointAction(Request $request, EntityManagerInterface $em, PropertyAccessorInterface $accessor, FormTypesRegistrer $registrer, Select2ProviderManager $select2, LoggerInterface $logger)
     {
         try {
             $xeditable  = new XEditable($request);
             $item       = $em->find(base64_decode($xeditable->getData('itemClass')), $xeditable->getId());
             $typeClass  = $this->findType($xeditable->getData('type'), $registrer);
 
-            if(!$this->isGranted(CRUD::UPDATE, $item))
-                return new JsonResponse(['message' => "Vous n'avez pas le droit de modifier cet élément."], 403);
+            $field      = $xeditable->getField();
 
             // The client picks the field, so accounts are admin-only inline. The email changes
             // through "Mon compte" (verified link) or the admin user form
             // (TwoFactorManager::onAdminEmailChange), never inline.
-            if($item instanceof BaseUser
-                && (!$this->isGranted('ROLE_ADMIN') || strtolower($xeditable->getField()) === 'email'))
-                return new JsonResponse(['message' => "Vous n'avez pas le droit de modifier cet élément."], 403);
-
             // A list shows the names behind the ids it holds, so only DynamicListManager::addItemToList,
             // which checks each one, may fill it or set its class.
-            if($item instanceof DynamicList && $xeditable->getField() !== 'name')
+            if(!$this->isGranted(CRUD::UPDATE, $item)
+                || ($item instanceof BaseUser && (!$this->isGranted('ROLE_ADMIN') || strtolower($field) === 'email'))
+                || ($item instanceof DynamicList && $field !== 'name'))
                 return new JsonResponse(['message' => "Vous n'avez pas le droit de modifier cet élément."], 403);
 
             $options    = $xeditable->getTypeOptions();
-            $linked     = isset($options['class']) ? $this->linkedRecords($accessor->getValue($item, $xeditable->getField())) : [];
+            $linked     = isset($options['class']) ? $this->linkedRecords($accessor->getValue($item, $field)) : [];
 
             $form       = $this->createFormBuilder($item, array('csrf_protection' => false))
-                ->add($xeditable->getField(), $typeClass, $options)
+                ->add($field, $typeClass, $options)
                 ->getForm();
 
-            $form->submit(array($xeditable->getField() => $xeditable->getFinalValue()));
+            $form->submit(array($field => $xeditable->getFinalValue()));
 
             if (!$form->isValid()) {
                 $str = "";
@@ -59,18 +57,17 @@ class XEditableController extends AbstractController
                 return new JsonResponse(['message' => $str], 400);
             }
 
-            // The client also picks the class and ids of linked records: a new one must be readable,
-            // as in the Select2 search. Usernames are open there too (UnrestrictedSelect2ProviderInterface).
+            // The client also picks the class and ids of linked records: same rule as the Select2 search.
             if(isset($options['class']))
-                foreach($this->linkedRecords($form->get($xeditable->getField())->getData()) as $record)
-                    if(!in_array($record, $linked, true) && !$record instanceof BaseUser && !$this->isGranted(CRUD::READ, $record))
+                foreach($this->linkedRecords($form->get($field)->getData()) as $record)
+                    if(!in_array($record, $linked, true) && !$select2->isUnrestricted($record) && !$this->isGranted(CRUD::READ, $record))
                         return new JsonResponse(['message' => "Vous n'avez pas le droit de lier cet élément."], 403);
 
             $item = $form->getData();
             $em->persist($item);
             $em->flush();
 
-            $value = $accessor->getValue($item, $xeditable->getField());
+            $value = $accessor->getValue($item, $field);
 
             if (is_object($value) && method_exists($value, '__toString')) {
                 $value = $value->__toString();

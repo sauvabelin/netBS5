@@ -38,8 +38,7 @@ final class StrangerDataAuthorizationTest extends WebTestCase
         $this->em     = $this->client->getContainer()->get('doctrine.orm.entity_manager');
         $this->cleanUp();
 
-        $this->user = $this->persistUser($this->client, 'stranger-plain', roles: ['ROLE_USER']);
-        $this->client->loginUser($this->user, 'netbs');
+        $this->loginAs();
     }
 
     protected function tearDown(): void
@@ -61,12 +60,10 @@ final class StrangerDataAuthorizationTest extends WebTestCase
         $db->executeStatement("DELETE FROM netbs_core_audit_log WHERE user_id IN (SELECT id FROM sauvabelin_netbs_users WHERE username LIKE 'stranger-%')");
         $db->executeStatement("DELETE FROM sauvabelin_netbs_users WHERE username LIKE 'stranger-%'");
         $db->executeStatement("DELETE FROM netbs_fichier_attributions WHERE membre_id IN ($membres)");
-        $contacts = $db->fetchFirstColumn("SELECT contactInformation_id FROM netbs_fichier_geniteurs WHERE famille_id IN ($familles) AND contactInformation_id IS NOT NULL
-            UNION SELECT contactInformation_id FROM sauvabelin_netbs_membres WHERE famille_id IN ($familles) AND contactInformation_id IS NOT NULL");
-        foreach ($contacts as $id) {
-            $db->executeStatement("DELETE FROM netbs_fichier_telephones WHERE contactInformation_id = $id");
-            $db->executeStatement("DELETE FROM netbs_fichier_contact_informations WHERE id = $id");
-        }
+        $db->executeStatement("DELETE c, t FROM netbs_fichier_contact_informations c
+            LEFT JOIN netbs_fichier_telephones t ON t.contactInformation_id = c.id
+            WHERE c.id IN (SELECT contactInformation_id FROM netbs_fichier_geniteurs WHERE famille_id IN ($familles)
+                UNION SELECT contactInformation_id FROM sauvabelin_netbs_membres WHERE famille_id IN ($familles))");
         $db->executeStatement("DELETE FROM netbs_fichier_geniteurs WHERE famille_id IN ($familles)");
         $db->executeStatement("DELETE FROM sauvabelin_netbs_membres WHERE famille_id IN ($familles)");
         $db->executeStatement("DELETE FROM netbs_fichier_familles WHERE nom LIKE '" . self::NOM . "%'");
@@ -291,17 +288,15 @@ final class StrangerDataAuthorizationTest extends WebTestCase
     public function test_a_parent_cannot_take_over_the_contact_record_of_a_stranger(string $type): void
     {
         $own      = $this->famille('Propre', '0790000000');
-        $contact  = $this->stranger()->getFamille()->getGeniteurs()->first()->getContactInformation();
         $geniteur = $own->getFamille()->getGeniteurs()->first();
         $before   = $this->contactId($geniteur);
-        $contactId = (string) $this->em->getUnitOfWork()->getSingleIdentifierValue($contact);
+        $contactId = (string) $this->contactId($this->stranger()->getFamille()->getGeniteurs()->first());
         $this->user->setMembre($own);
         $this->em->flush();
 
         $this->edit($geniteur, 'contactInformation', $type, $contactId, ContactInformation::class);
 
         $this->assertResponseStatusCodeSame(403);
-        $this->em->clear();
         $this->assertSame($before, $this->contactId($geniteur));
 
         $this->client->request('GET', '/netBS/fichier/famille/page/' . $own->getFamille()->getId());

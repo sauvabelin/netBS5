@@ -135,10 +135,7 @@ class DynamicListManager
         $pushableItem = $this->bridges->convertItem($item, $list->getItemsClass());
 
         // Checked after conversion: everyone may read an attribution, but not the membre it becomes.
-        if (!$pushableItem || !$this->authorization->isGranted(CRUD::READ, $pushableItem))
-            return;
-
-        if (!$list->getItems()->contains($pushableItem))
+        if ($pushableItem && $this->authorization->isGranted(CRUD::READ, $pushableItem))
             $list->addItem($pushableItem);
     }
 

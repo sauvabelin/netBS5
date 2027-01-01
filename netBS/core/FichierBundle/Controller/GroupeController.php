@@ -71,6 +71,8 @@ class GroupeController extends AbstractController
         $steps = min(200, max(1, intval($request->query->get('steps') ?: 50)));
         $diff = $end->getTimestamp() - $begin->getTimestamp();
 
+        // Loads every groupe with its enfants at once: walking the tree would otherwise run a query per groupe.
+        $em->createQuery("SELECT g, e FROM {$this->getGroupeClass()} g LEFT JOIN g.enfants e")->getResult();
         $groupIds = array_map(fn(BaseGroupe $g) => $g->getId(), [$groupe, ...$groupe->getEnfantsRecursive()]);
         $attributions = $em->createQueryBuilder()
             ->from($this->config->getAttributionClass(), 'a')

@@ -47,16 +47,13 @@ final class SearchPreviousResultsTest extends WebTestCase
     /** @return string the hidden field of the page that comes back */
     private function search(string $previousResults, string $prenom): string
     {
-        $crawler = $this->client->request('GET', '/netBS/fichier/membre/search');
-        $form    = $crawler->filter('form[data-skip-validation]')->form();
-        $field   = array_values(array_filter(array_keys($form->all()), fn(string $name) => str_ends_with($name, '[prenom]')))[0];
-
-        $values = $form->getPhpValues();
-        parse_str(http_build_query([$field => $prenom]), $search);
-        $crawler = $this->client->request('POST', '/netBS/fichier/membre/search', array_replace_recursive($values, $search, [
-            'previous_results'    => $previousResults,
-            'merge_with_previous' => '1',
-        ]));
+        $form = $this->client->request('GET', '/netBS/fichier/membre/search')
+            ->filter('form[data-skip-validation]')->form([
+                'search_base_membre_information[prenom]' => $prenom,
+                'previous_results'    => $previousResults,
+                'merge_with_previous' => true,
+            ]);
+        $crawler = $this->client->submit($form);
         $this->assertResponseIsSuccessful();
 
         return $crawler->filter('input[name=previous_results]')->attr('value');
