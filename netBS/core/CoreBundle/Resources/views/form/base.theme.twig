@@ -77,10 +77,11 @@
 
     {# `form.vars.value` is the ID string after the view transformer ran (the
        norm/view data on the *field* is the ID, not the entity). For multiple,
-       it's a comma-separated string like "1,2,3". For single, just "63". #}
+       it's a comma-separated string like "1,2,3". For single, just "63".
+       A refused field keeps what was sent: a list, for multiple. #}
     {% set dataCheck = [] %}
     {% if form.vars.multiple and form.vars.value %}
-        {% set dataCheck = form.vars.value|split(',') %}
+        {% set dataCheck = form.vars.value is iterable ? form.vars.value : form.vars.value|split(',') %}
     {% elseif form.vars.value is not empty %}
         {% set dataCheck = [form.vars.value] %}
     {% endif %}

@@ -11,12 +11,16 @@ use App\Entity\Intendant;
 use App\Tests\Support\FichierRowsTrait;
 use App\Tests\Support\UserFactoryTrait;
 use Doctrine\ORM\EntityManagerInterface;
+use Iacopo\MailingBundle\Entity\MailingList;
+use Iacopo\MailingBundle\Entity\MailingTarget;
 use NetBS\CoreBundle\Entity\DynamicList;
 use NetBS\FichierBundle\Entity\Attribution;
 use NetBS\FichierBundle\Entity\ContactInformation;
+use NetBS\FichierBundle\Entity\Distinction;
 use NetBS\FichierBundle\Entity\Famille;
 use NetBS\FichierBundle\Entity\Geniteur;
 use NetBS\FichierBundle\Entity\Telephone;
+use NetBS\SecureBundle\Entity\Role;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -60,6 +64,9 @@ final class StrangerDataAuthorizationTest extends WebTestCase
         $db->executeStatement("DELETE FROM netbs_core_audit_log WHERE user_id IN (SELECT id FROM sauvabelin_netbs_users WHERE username LIKE 'stranger-%')");
         $db->executeStatement("DELETE FROM sauvabelin_netbs_users WHERE username LIKE 'stranger-%'");
         $db->executeStatement("DELETE FROM netbs_fichier_attributions WHERE membre_id IN ($membres)");
+        $db->executeStatement("DELETE FROM netbs_fichier_obtentions_distinction WHERE membre_id IN ($membres)");
+        $db->executeStatement("DELETE FROM netbs_fichier_distinctions WHERE nom LIKE 'stranger-%'");
+        $db->executeStatement("DELETE FROM netbs_fichier_fonctions WHERE nom LIKE 'stranger-%'");
         $db->executeStatement("DELETE c, t FROM netbs_fichier_contact_informations c
             LEFT JOIN netbs_fichier_telephones t ON t.contactInformation_id = c.id
             WHERE c.id IN (SELECT contactInformation_id FROM netbs_fichier_geniteurs WHERE famille_id IN ($familles)
@@ -285,7 +292,7 @@ final class StrangerDataAuthorizationTest extends WebTestCase
     }
 
     /** @dataProvider documentTypes */
-    public function test_a_parent_cannot_take_over_the_contact_record_of_a_stranger(string $type): void
+    public function test_a_parent_cannot_take_over_the_contact_record_of_a_stranger(string $type, int $status): void
     {
         $own      = $this->famille('Propre', '0790000000');
         $geniteur = $own->getFamille()->getGeniteurs()->first();
@@ -296,7 +303,7 @@ final class StrangerDataAuthorizationTest extends WebTestCase
 
         $this->edit($geniteur, 'contactInformation', $type, $contactId, ContactInformation::class);
 
-        $this->assertResponseStatusCodeSame(403);
+        $this->assertResponseStatusCodeSame($status);
         $this->assertSame($before, $this->contactId($geniteur));
 
         $this->client->request('GET', '/netBS/fichier/famille/page/' . $own->getFamille()->getId());
@@ -311,7 +318,85 @@ final class StrangerDataAuthorizationTest extends WebTestCase
 
     public static function documentTypes(): array
     {
-        return [['ajax_select2_document'], ['select2_document']];
+        return ['record refused' => ['ajax_select2_document', 400], 'type refused' => ['select2_document', 403]];
+    }
+
+    private function column(string $table, string $column, object $row): mixed
+    {
+        return $this->em->getConnection()->fetchOne("SELECT $column FROM $table WHERE id = ?", [$row->getId()]);
+    }
+
+    /** Everyone may read an attribution, and it carries the roles of its fonction. */
+    public function test_a_link_held_by_the_other_record_cannot_be_edited(): void
+    {
+        $own         = $this->famille('Propre', '0790000000');
+        $attribution = $this->attribution($this->stranger(), $this->createGroupe($this->em));
+        $before      = $this->column('netbs_fichier_attributions', 'membre_id', $attribution);
+        $this->user->setMembre($own);
+        $this->em->flush();
+
+        foreach (['attributions', '_attributions'] as $field) { // PropertyAccessor finds the same setter for both
+            $this->edit($own, $field, 'ajax_select2_document', [(string) $attribution->getId()], Attribution::class, true);
+            $this->assertResponseStatusCodeSame(403);
+            $this->assertSame($before, $this->column('netbs_fichier_attributions', 'membre_id', $attribution));
+        }
+    }
+
+    /** Once moved, a membre is family: a check that runs after the move would let them read everything. */
+    public function test_a_membre_cannot_move_into_a_strangers_famille(): void
+    {
+        $own      = $this->famille('Propre', '0790000000');
+        $before   = $this->column('sauvabelin_netbs_membres', 'famille_id', $own);
+        $stranger = $this->stranger()->getFamille();
+        $this->user->setMembre($own);
+        $this->em->flush();
+
+        $this->edit($own, 'famille', 'ajax_select2_document', (string) $stranger->getId(), Famille::class);
+
+        $this->assertSame($before, $this->column('sauvabelin_netbs_membres', 'famille_id', $own));
+        $this->assertResponseStatusCodeSame(400);
+    }
+
+    /** These types find or edit records on their own, past the check on the linked ones. */
+    public function test_only_the_types_of_the_inline_editor_are_accepted(): void
+    {
+        $own      = $this->famille('Propre', '0790000000');
+        $geniteur = $own->getFamille()->getGeniteurs()->first();
+        $before   = $this->column('netbs_fichier_geniteurs', 'famille_id', $geniteur);
+        $stranger = $this->stranger()->getFamille();
+        $this->user->setMembre($own);
+        $this->em->flush();
+
+        $this->edit($geniteur, 'famille', 'debiteur', 'famille:' . $stranger->getId());
+        $this->assertResponseStatusCodeSame(403);
+        $this->edit($geniteur, 'famille', 'famille', ['nom' => 'stranger renamed']);
+        $this->assertResponseStatusCodeSame(403);
+
+        $this->assertSame($before, $this->column('netbs_fichier_geniteurs', 'famille_id', $geniteur));
+        $this->assertSame(self::NOM . 'Propre', $this->column('netbs_fichier_familles', 'nom', $own->getFamille()));
+    }
+
+    /** @dataProvider inlineFields */
+    public function test_a_parent_can_still_edit_their_own_record(string $field, string $type, string $value): void
+    {
+        $own      = $this->famille('Propre', '0790000000');
+        $geniteur = $own->getFamille()->getGeniteurs()->first();
+        $this->user->setMembre($own);
+        $this->em->flush();
+
+        $this->edit($geniteur, $field, $type, $value);
+
+        $this->assertResponseIsSuccessful();
+        $this->assertSame($value, $this->column('netbs_fichier_geniteurs', $field, $geniteur));
+    }
+
+    public static function inlineFields(): array
+    {
+        return [
+            'text'     => ['profession', 'text', 'Boulangère'],
+            'textarea' => ['remarques', 'textarea', "Deux\nlignes"],
+            'choice'   => ['statut', 'choice', Geniteur::AUTRE],
+        ];
     }
 
     public function test_the_sg_can_still_move_an_attribution_to_another_groupe(): void
@@ -346,6 +431,187 @@ final class StrangerDataAuthorizationTest extends WebTestCase
         $this->assertSame($account->getId(), $this->em->find(Intendant::class, $intendant->getId())->getUser()->getId());
     }
 
+    // ---- Attributions
+
+    private function attributionUrl(BSMembre $membre): string
+    {
+        return '/netBS/fichier/attribution/modal/creation/' . $membre->getId();
+    }
+
+    /** An attribution gives its fonction's roles, and everyone may update their own membre. */
+    public function test_a_membre_cannot_give_themselves_an_attribution(): void
+    {
+        $own = $this->famille('Propre', '0790000000');
+        $this->user->setMembre($own);
+        $this->em->flush();
+
+        $this->client->request('GET', $this->attributionUrl($own));
+        $this->assertResponseStatusCodeSame(403);
+        $this->submitAttribution($own, []);
+        $this->assertResponseStatusCodeSame(403);
+        $this->assertSame(0, $this->countAttributions($own));
+    }
+
+    /** The form shows the full name of the membre in its URL. */
+    public function test_the_attribution_form_does_not_name_a_stranger(): void
+    {
+        $this->client->request('GET', $this->attributionUrl($this->stranger()));
+
+        $this->assertResponseStatusCodeSame(403);
+    }
+
+    public function test_the_sg_can_still_add_an_attribution(): void
+    {
+        $this->loginAs('ROLE_SG');
+        $membre = $this->stranger();
+        $page   = $this->client->request('GET', $this->attributionUrl($membre));
+        $this->assertResponseIsSuccessful();
+
+        $this->submitAttribution($membre, $page->filter('form')->form()->getPhpValues()['attribution']);
+
+        $this->assertSame(1, $this->countAttributions($membre));
+    }
+
+    private function submitAttribution(BSMembre $membre, array $shown): void
+    {
+        $this->client->request('POST', $this->attributionUrl($membre), ['attribution' => array_replace($shown, [
+            'membre'    => $membre->getId(),
+            'fonction'  => $this->createFonction($this->em)->getId(),
+            'groupe'    => $this->createGroupe($this->em)->getId(),
+            'dateDebut' => '01.01.2020',
+        ])]);
+    }
+
+    private function countAttributions(BSMembre $membre): int
+    {
+        return (int) $this->em->getConnection()->fetchOne('SELECT COUNT(*) FROM netbs_fichier_attributions WHERE membre_id = ?', [$membre->getId()]);
+    }
+
+    // ---- Distinctions
+
+    /** @dataProvider distinctionGivers */
+    public function test_only_the_sg_can_give_a_distinction(string $role, bool $given): void
+    {
+        $this->loginAs($role);
+        $own = $this->famille('Propre', '0790000000');
+        $this->user->setMembre($own);
+        $distinction = new Distinction('stranger-distinction');
+        $this->em->persist($distinction);
+        $this->em->flush();
+
+        $this->submitForm('/netBS/fichier/obtention-distinction/modal/creation/' . $own->getId(), 'obtention_distinction', [
+            'membre' => $own->getId(), 'distinction' => $distinction->getId(), 'date' => '01.01.2020',
+        ]);
+
+        if (!$given)
+            $this->assertResponseStatusCodeSame(403);
+        $this->assertSame($given ? 1 : 0, (int) $this->em->getConnection()
+            ->fetchOne('SELECT COUNT(*) FROM netbs_fichier_obtentions_distinction WHERE membre_id = ?', [$own->getId()]));
+    }
+
+    public static function distinctionGivers(): array
+    {
+        return ['plain user' => ['ROLE_USER', false], 'SG' => ['ROLE_SG', true]];
+    }
+
+    /** Opens the form, then sends it with $values over what it shows. */
+    private function submitForm(string $url, string $name, array $values): void
+    {
+        $form  = $this->client->request('GET', $url)->filter("form[name=$name]");
+        $shown = $form->count() ? $form->form()->getPhpValues()[$name] : [];
+        $this->client->request('POST', $url, [$name => array_replace($shown, $values)]);
+    }
+
+    // ---- Records picked in a form
+
+    /** @dataProvider targetFamilles */
+    public function test_a_parent_only_adds_a_parent_to_their_own_famille(bool $stranger): void
+    {
+        $own    = $this->famille('Propre', '0790000000');
+        $target = $stranger ? $this->stranger() : $own;
+        $this->user->setMembre($own);
+        $this->em->flush();
+
+        $this->submitForm('/netBS/fichier/geniteur/create-for-famille/' . $own->getFamille()->getId(), 'geniteur', [
+            'prenom' => 'Nouveau', 'sexe' => 'homme', 'statut' => Geniteur::PERE,
+            'adresses' => [], 'telephones' => [], 'emails' => [], // the page drops their blank template rows
+        ] + ($stranger ? ['famille' => $target->getFamille()->getId()] : []));
+
+        $added = $this->em->getConnection()->fetchFirstColumn("SELECT famille_id FROM netbs_fichier_geniteurs WHERE prenom = 'Nouveau'");
+        $this->assertSame($stranger ? [] : [$own->getFamille()->getId()], $added);
+        $this->assertStringNotContainsString(self::NOM . 'Autre', (string) $this->client->getResponse()->getContent());
+    }
+
+    public static function targetFamilles(): array
+    {
+        return ['their own' => [false], 'a stranger\'s' => [true]];
+    }
+
+    /** A fonction gives its roles, and only an admin may see or hand those out. */
+    public function test_the_sg_cannot_put_a_role_on_a_new_fonction(): void
+    {
+        $this->loginAs('ROLE_SG');
+        $admin  = $this->em->getRepository(Role::class)->findOneBy(['role' => 'ROLE_ADMIN'])->getId();
+        $values = ['nom' => 'stranger-fonction', 'abbreviation' => 'STR', 'poids' => 1];
+        $count  = fn() => (int) $this->em->getConnection()->fetchOne("SELECT COUNT(*) FROM netbs_fichier_fonctions WHERE nom = 'stranger-fonction'");
+
+        $this->submitForm('/netBS/fichier/fonction/modal/add', 'fonction', $values + ['roles' => [$admin]]);
+        $this->assertSame(0, $count());
+        $this->assertStringNotContainsString('ROLE_ADMIN', (string) $this->client->getResponse()->getContent());
+
+        $this->submitForm('/netBS/fichier/fonction/modal/add', 'fonction', $values);
+        $this->assertSame(1, $count());
+    }
+
+    /** Someone else may have picked a record the user cannot read: saving the form again must keep it. */
+    public function test_a_form_keeps_an_unreadable_record_but_refuses_a_new_one(): void
+    {
+        $this->loginAs('ROLE_MAILING');
+        $kept   = $this->createGroupe($this->em, 'stranger kept');
+        $other  = $this->createGroupe($this->em, 'stranger other');
+        $list   = (new MailingList())->setName('stranger-list')->setBaseAddress('stranger-list@example.test');
+        $target = (new MailingTarget())->setType(MailingTarget::TYPE_UNITE)->setTargetGroup($kept);
+        $list->addTarget($target);
+        $this->em->persist($list);
+        $this->em->flush();
+        $url = '/netBS/mailing/target/' . $target->getId() . '/edit';
+
+        try {
+            $this->submitForm($url, 'mailing_target', []);
+            $this->assertResponseRedirects();
+            $this->assertSame($kept->getId(), $this->column('mailing_target', 'targetGroup_id', $target));
+
+            $this->submitForm($url, 'mailing_target', ['targetGroup' => $other->getId()]);
+            $this->assertResponseStatusCodeSame(422);
+            $this->assertSame($kept->getId(), $this->column('mailing_target', 'targetGroup_id', $target));
+        } finally {
+            $this->em->getConnection()->executeStatement('DELETE FROM mailing_target WHERE id = ?', [$target->getId()]);
+            $this->em->getConnection()->executeStatement('DELETE FROM mailing_list WHERE id = ?', [$list->getId()]);
+        }
+    }
+
+    // ---- Groupe tree
+
+    public function test_a_groupe_cannot_be_moved_under_itself_or_its_descendants(): void
+    {
+        $this->loginAs('ROLE_SG');
+        $root = $this->groupeWithAMembreTwoLevelsDown();
+        $mid  = $root->getEnfants()->first();
+        $sub  = $mid->getEnfants()->first();
+
+        foreach ([$root, $mid, $sub] as $parent) {
+            $this->edit($root, 'parent', 'ajax_select2_document', (string) $parent->getId(), BSGroupe::class);
+            $this->assertResponseStatusCodeSame(400);
+            $this->assertStringContainsString('sous-groupes', json_decode((string) $this->client->getResponse()->getContent())->message);
+            $this->assertNull($this->column('sauvabelin_netbs_groupes', 'parent_id', $root));
+        }
+
+        $other = $this->createGroupe($this->em, 'stranger other');
+        $this->edit($sub, 'parent', 'ajax_select2_document', (string) $other->getId(), BSGroupe::class);
+        $this->assertResponseIsSuccessful();
+        $this->assertSame($other->getId(), (int) $this->column('sauvabelin_netbs_groupes', 'parent_id', $sub));
+    }
+
     // ---- Group statistics
 
     /** The oldest groupe is the deepest one: ids go down as the tree goes down. */
@@ -375,6 +641,21 @@ final class StrangerDataAuthorizationTest extends WebTestCase
         $this->requestStats($this->groupeWithAMembreTwoLevelsDown(), 5);
 
         $this->assertResponseStatusCodeSame(403);
+    }
+
+    /** A loop saved before they were refused must not hang the page. */
+    public function test_statistics_survive_a_groupe_placed_under_its_own_descendant(): void
+    {
+        $this->loginAs('ROLE_READ_EVERYWHERE');
+        $root = $this->groupeWithAMembreTwoLevelsDown();
+        $sub  = $root->getEnfants()->first()->getEnfants()->first();
+        $this->em->getConnection()->executeStatement('UPDATE sauvabelin_netbs_groupes SET parent_id = ? WHERE id = ?', [$sub->getId(), $root->getId()]);
+        $this->em->clear();
+
+        $this->requestStats($root, 1);
+
+        $this->assertResponseIsSuccessful();
+        $this->assertSame([1], array_column(json_decode((string) $this->client->getResponse()->getContent(), true), 'countAll'));
     }
 
     public function test_statistics_count_every_level_and_cap_the_number_of_points(): void

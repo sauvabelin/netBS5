@@ -3,6 +3,7 @@
 namespace NetBS\CoreBundle\Controller;
 
 use Doctrine\ORM\EntityManagerInterface;
+use NetBS\CoreBundle\Exceptions\UserConstraintException;
 use NetBS\CoreBundle\Model\BaseMassUpdater;
 use NetBS\CoreBundle\Service\History;
 use NetBS\CoreBundle\Service\MassUpdaterManager;
@@ -98,17 +99,22 @@ class MassUpdaterController extends AbstractController
         if($massForm->isSubmitted() && $massForm->isValid()) {
 
             $items  = $massForm->getData()['items'];
-            foreach($items as $item)
-                $em->persist($item);
 
-            $em->flush();
+            try {
+                foreach($items as $item)
+                    $em->persist($item);
 
-            $this->addFlash('success', "Modifications enregistrées pour " . count($items) . " éléments");
+                $em->flush();
 
-            if ($returnUrl) {
-                return new RedirectResponse($returnUrl);
+                $this->addFlash('success', "Modifications enregistrées pour " . count($items) . " éléments");
+
+                if ($returnUrl) {
+                    return new RedirectResponse($returnUrl);
+                }
+                return $history->getPreviousRoute(3);
+            } catch (UserConstraintException $exception) {
+                $this->addFlash('error', $exception->getMessage());
             }
-            return $history->getPreviousRoute(3);
         }
 
         $response = $this->render('@NetBSCore/updater/updater.html.twig', array(

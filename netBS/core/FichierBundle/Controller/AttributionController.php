@@ -14,6 +14,7 @@ use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 #[Route('/attribution')]
 class AttributionController extends AbstractController
@@ -29,6 +30,8 @@ class AttributionController extends AbstractController
      * @param Request $request
      * @return Response
      */
+    // An attribution gives the roles of its fonction, and everyone may update their own membre.
+    #[IsGranted('ROLE_SG')]
     #[Route('/modal/creation/{membreId}', defaults: ['membreId' => null], name: 'netbs.fichier.attribution.modal_creation')]
     public function modalAddAction(Request $request, $membreId, EntityManagerInterface $em) {
 
