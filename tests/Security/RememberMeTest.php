@@ -29,11 +29,7 @@ final class RememberMeTest extends WebTestCase
 
     private function rememberedCookie(): Cookie
     {
-        $form = $this->client->request('GET', '/netBS/secure/login')->filter('form')->form();
-        $form['_username'] = 'remember-login';
-        $form['_password'] = 'Remember-2027!';
-        $form['_remember_me']->tick();
-        $this->client->submit($form);
+        $this->passwordLogin($this->client, 'remember-login', 'Remember-2027!', rememberMe: true);
 
         $cookie = $this->client->getCookieJar()->get('REMEMBERME', '/netBS');
         $this->assertNotNull($cookie);

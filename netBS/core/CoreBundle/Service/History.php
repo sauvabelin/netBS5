@@ -96,7 +96,7 @@ class History
         // history misses pages opened after a hover and mixes the tabs of a session.
         $request = $this->requestStack->getCurrentRequest();
         $referer = (string) $request->headers->get('referer');
-        if ($previousness === 2 && str_starts_with($referer, $request->getSchemeAndHttpHost() . '/')) {
+        if ($previousness === 2 && self::isSafeReturnUrl($referer, $request->getSchemeAndHttpHost())) {
             return new RedirectResponse($referer);
         }
 
@@ -105,6 +105,17 @@ class History
             return new RedirectResponse($this->router->generate('netbs.core.home.dashboard'));
         }
         return new RedirectResponse($this->router->generate($route->getRouteName(), $route->getParams()));
+    }
+
+    /** Whether a client-supplied address stays on this site. */
+    public static function isSafeReturnUrl(string $url, string $schemeAndHost): bool
+    {
+        // "//host" and "/\host" are protocol-relative to browsers.
+        if (str_starts_with($url, '/')) {
+            return !str_starts_with($url, '//') && !str_starts_with($url, '/\\');
+        }
+
+        return $url === $schemeAndHost || str_starts_with($url, $schemeAndHost . '/');
     }
 
     /**

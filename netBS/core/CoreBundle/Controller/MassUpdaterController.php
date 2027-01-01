@@ -145,26 +145,11 @@ class MassUpdaterController extends AbstractController
         $returnUrl = $request->request->get('_return_url')
             ?: $request->headers->get('referer', '');
 
-        if ($returnUrl && !$this->isLocalUrl($returnUrl, $request)) {
+        if ($returnUrl && !History::isSafeReturnUrl($returnUrl, $request->getSchemeAndHttpHost())) {
             return '';
         }
 
         return $returnUrl;
-    }
-
-    private function isLocalUrl(string $url, Request $request): bool
-    {
-        return self::isSafeReturnUrl($url, $request->getSchemeAndHttpHost());
-    }
-
-    public static function isSafeReturnUrl(string $url, string $schemeAndHost): bool
-    {
-        // "//host" and "/\host" are protocol-relative to browsers.
-        if (str_starts_with($url, '/')) {
-            return !str_starts_with($url, '//') && !str_starts_with($url, '/\\');
-        }
-
-        return $url === $schemeAndHost || str_starts_with($url, $schemeAndHost . '/');
     }
 
     /**

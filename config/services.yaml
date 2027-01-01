@@ -174,15 +174,14 @@ services:
   app.remember_me_handler:
     class: Symfony\Component\Security\Http\RememberMe\SignatureRememberMeHandler
     arguments:
-      - !service
+      $signatureHasher: !service
         class: Symfony\Component\Security\Core\Signature\SignatureHasher
+        autowire: true
         # A new password ends every remembered login.
-        arguments: ['@property_accessor', ['password'], '%kernel.secret%', null, null, 'remember_me:netbs']
-      - '@App\Security\BSUserProvider'
-      - '@request_stack'
+        arguments: { $signatureProperties: ['password'], $secret: '%kernel.secret%', $purpose: 'remember_me:netbs' }
+      $userProvider: '@App\Security\BSUserProvider'
       # secure: null follows the request
-      - { lifetime: 604800, path: /netBS, secure: null, samesite: lax }
-      - '@?logger'
+      $options: { lifetime: 604800, path: /netBS, secure: null, samesite: lax }
     tags: [{ name: monolog.logger, channel: security }]
 
 imports:

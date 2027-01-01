@@ -134,14 +134,7 @@ class TwoFactorLoginTest extends WebTestCase
         $user = $this->persistUser($client, 'tfa-remember', 'tfa-remember@example.test', self::PASSWORD, ['ROLE_USER']);
         $secret = $this->enableTotp($client, $user);
 
-        $crawler = $client->request('GET', '/netBS/secure/login');
-        $form = $crawler->filter('form')
-            ->reduce(fn ($f) => $f->filter('input[name="_username"]')->count() > 0)
-            ->form();
-        $form['_username'] = 'tfa-remember';
-        $form['_password'] = self::PASSWORD;
-        $form['_remember_me']->tick();
-        $client->submit($form);
+        $this->passwordLogin($client, 'tfa-remember', self::PASSWORD, rememberMe: true);
 
         $this->assertInstanceOf(TwoFactorTokenInterface::class, $this->token($client));
         $this->assertNull($client->getCookieJar()->get('REMEMBERME', '/netBS'));

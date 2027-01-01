@@ -7,6 +7,7 @@ namespace App\Tests\Command;
 use App\Entity\APMBSReservation;
 use App\Entity\Cabane;
 use App\Service\GoogleCalendarManager;
+use App\Tests\Support\APMBSReservationTrait;
 use App\Tests\Support\ServerTimezoneTrait;
 use Doctrine\ORM\EntityManagerInterface;
 use Google\Service\Calendar\Event;
@@ -23,6 +24,7 @@ use Symfony\Component\Console\Tester\CommandTester;
  */
 final class RealignCalendarEventsCommandTest extends KernelTestCase
 {
+    use APMBSReservationTrait;
     use ServerTimezoneTrait;
 
     private EntityManagerInterface $em;
@@ -41,12 +43,7 @@ final class RealignCalendarEventsCommandTest extends KernelTestCase
         $this->em = static::getContainer()->get(EntityManagerInterface::class);
         $this->em->getConnection()->beginTransaction();
 
-        $this->cabane = new Cabane();
-        $this->cabane->setNom('Cabane des tests');
-        $this->cabane->setFromEmail('cabane@example.test');
-        $this->cabane->setCalendarId('cabane-calendar@example.test');
-        $this->cabane->setAvailabilityRule('[]');
-        $this->em->persist($this->cabane);
+        $this->cabane = $this->persistCabane($this->em);
 
         $calendar = $this->createMock(GoogleCalendarManager::class);
         $calendar->method('getReservationEvent')->willReturnCallback(function (APMBSReservation $reservation): ?Event {
@@ -144,21 +141,9 @@ final class RealignCalendarEventsCommandTest extends KernelTestCase
 
     private function reservation(?string $eventId, string $start, string $end): void
     {
-        $reservation = new APMBSReservation();
-        $reservation->setCabane($this->cabane);
+        $reservation = $this->persistReservation($this->em, $this->cabane, $start, $end);
         $reservation->setStatus(APMBSReservation::ACCEPTED);
         $reservation->setGCEventId($eventId);
-        $reservation->setStart(new \DateTime($start));
-        $reservation->setEnd(new \DateTime($end));
-        $reservation->setPrenom('Camille');
-        $reservation->setNom('Rochat');
-        $reservation->setEmail('camille@example.test');
-        $reservation->setPhone('021 000 00 00');
-        $reservation->setUnite('Troupe des tests');
-        $reservation->setRue('Chemin des Tests 1');
-        $reservation->setNpa('1000');
-        $reservation->setLocalite('Lausanne');
-        $this->em->persist($reservation);
     }
 
     private function inGoogle(string $eventId, string $start, string $end): void

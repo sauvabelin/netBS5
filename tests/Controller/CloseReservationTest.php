@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Tests\Controller;
 
 use App\Entity\APMBSReservation;
-use App\Entity\Cabane;
 use App\Service\GoogleCalendarManager;
+use App\Tests\Support\APMBSReservationTrait;
 use App\Tests\Support\UserFactoryTrait;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -15,6 +15,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 /** "Marquer comme payée" was a link: opening its address was enough to close the reservation. */
 final class CloseReservationTest extends WebTestCase
 {
+    use APMBSReservationTrait;
     use UserFactoryTrait;
 
     private KernelBrowser $client;
@@ -28,28 +29,9 @@ final class CloseReservationTest extends WebTestCase
         $this->em = static::getContainer()->get(EntityManagerInterface::class);
         $this->em->getConnection()->beginTransaction();
 
-        $cabane = new Cabane();
-        $cabane->setNom('Cabane des tests');
-        $cabane->setFromEmail('cabane@example.test');
-        $cabane->setCalendarId('cabane-calendar@example.test');
-        $cabane->setAvailabilityRule('[]');
-        $this->em->persist($cabane);
-
-        $reservation = new APMBSReservation();
-        $reservation->setCabane($cabane);
-        $reservation->setStart(new \DateTime('2027-05-22 08:00'));
-        $reservation->setEnd(new \DateTime('2027-05-22 18:00'));
-        $reservation->setPrenom('Camille');
-        $reservation->setNom('Rochat');
-        $reservation->setEmail('camille@example.test');
-        $reservation->setPhone('021 000 00 00');
-        $reservation->setUnite('Troupe des tests');
-        $reservation->setRue('Chemin des Tests 1');
-        $reservation->setNpa('1000');
-        $reservation->setLocalite('Lausanne');
-        $this->em->persist($reservation);
+        $cabane = $this->persistCabane($this->em);
+        $this->id = $this->persistReservation($this->em, $cabane, '2027-05-22 08:00:00', '2027-05-22 18:00:00')->getId();
         $user = $this->persistUser($this->client, 'close-reservation', roles: ['ROLE_USER', 'ROLE_APMBS']);
-        $this->id = $reservation->getId();
 
         $calendar = $this->createStub(GoogleCalendarManager::class);
         $calendar->method('listReservations')->willReturn([]);

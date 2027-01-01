@@ -13,7 +13,10 @@ class NetBSRoleHierarchy implements RoleHierarchyInterface
 
     public function __construct(EntityManagerInterface $entityManager)
     {
-        $this->roles = $entityManager->getRepository(Role::class)->findAll();
+        // With their children: reading them role by role takes one query each, on every page.
+        $this->roles = $entityManager
+            ->createQuery('SELECT r, c FROM ' . Role::class . ' r LEFT JOIN r.children c')
+            ->getResult();
     }
 
     /**

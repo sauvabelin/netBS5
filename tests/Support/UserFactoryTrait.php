@@ -66,7 +66,7 @@ trait UserFactoryTrait
      * Logs in through the real login form, so the session records its login time like a
      * real password login does (loginUser() skips that).
      */
-    protected function passwordLogin(KernelBrowser $client, string $username, string $password): void
+    protected function passwordLogin(KernelBrowser $client, string $username, string $password, bool $rememberMe = false): void
     {
         $crawler = $client->request('GET', '/netBS/secure/login');
         $form = $crawler->filter('form')
@@ -74,6 +74,9 @@ trait UserFactoryTrait
             ->form();
         $form['_username'] = $username;
         $form['_password'] = $password;
+        if ($rememberMe) {
+            $form['_remember_me']->tick();
+        }
         $client->submit($form);
     }
 

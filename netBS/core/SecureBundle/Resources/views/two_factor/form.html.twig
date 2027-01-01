@@ -81,6 +81,6 @@
         {% else %}
             <li><a href="{{ path('netbs.secure.two_factor.form', {backup: 1}) }}">Utiliser un code de secours</a></li>
         {% endif %}
-        <li>{{ include('@NetBSSecure/login/_logout_form.html.twig', {class: 'btn btn-link btn-sm p-0 border-0', label: 'Annuler et se déconnecter'}, with_context = false) }}</li>
+        <li>{{ include('@NetBSSecure/login/_logout_form.html.twig', {class: 'btn btn-link btn-sm p-0 border-0', label: 'Annuler et se déconnecter'}) }}</li>
     </ul>
 {% endblock %}

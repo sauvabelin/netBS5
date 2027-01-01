@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\CoreBundle\Controller;
 
-use NetBS\CoreBundle\Controller\MassUpdaterController;
+use NetBS\CoreBundle\Service\History;
 use PHPUnit\Framework\TestCase;
 
 /** After saving, the mass updater redirects to a client-supplied URL: it must stay on this site. */
@@ -15,7 +15,7 @@ final class MassUpdaterReturnUrlTest extends TestCase
     /** @dataProvider urls */
     public function test_return_url(string $url, bool $safe): void
     {
-        $this->assertSame($safe, MassUpdaterController::isSafeReturnUrl($url, self::HOST));
+        $this->assertSame($safe, History::isSafeReturnUrl($url, self::HOST));
     }
 
     public static function urls(): array

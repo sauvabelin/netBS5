@@ -19,7 +19,6 @@
         "lexik/jwt-authentication-bundle": "^3.2",
         "liip/imagine-bundle": "^2.13",
         "nelmio/cors-bundle": "^2.2",
-        "predis/predis": "^3.9",
         "scheb/2fa-backup-code": "^8.9",
         "scheb/2fa-bundle": "^8.9",
         "scheb/2fa-email": "^8.9",

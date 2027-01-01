@@ -138,11 +138,11 @@ class PDFUnite implements ExporterInterface
         $pdf->SetFont('Arial', $style, $size);
 
         $widths = array_values(self::COLUMNS);
-        $lines  = array_map(fn($text, $width) => $this->wrap($pdf, StrUtil::toLatin1((string) $text), $width - 2), $cells, $widths);
+        $lines  = array_map(fn($text, $width) => $this->wrap($pdf, StrUtil::toLatin1($text), $width - 2), $cells, $widths);
 
-        for($line = 0; $line < max(array_map('count', $lines)); $line++) {
+        foreach(array_map(null, ...$lines) as $line) {
             foreach($widths as $i => $width)
-                $pdf->Cell($width, 3.6, $lines[$i][$line] ?? '');
+                $pdf->Cell($width, 3.6, $line[$i] ?? '');
             $pdf->Ln();
         }
     }

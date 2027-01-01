@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Tests\Controller;
 
-use App\Entity\APMBSReservation;
 use App\Entity\Cabane;
 use App\Service\GoogleCalendarManager;
+use App\Tests\Support\APMBSReservationTrait;
 use App\Tests\Support\ServerTimezoneTrait;
 use App\Tests\Support\UserFactoryTrait;
 use Doctrine\ORM\EntityManagerInterface;
@@ -22,6 +22,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  */
 final class APMBSReservationTimesTest extends WebTestCase
 {
+    use APMBSReservationTrait;
     use ServerTimezoneTrait;
     use UserFactoryTrait;
 
@@ -38,13 +39,7 @@ final class APMBSReservationTimesTest extends WebTestCase
         // Each test makes a single request, so the kernel (and this transaction) lives until tearDown
         $this->em->getConnection()->beginTransaction();
 
-        $this->cabane = new Cabane();
-        $this->cabane->setNom('Cabane des tests');
-        $this->cabane->setFromEmail('cabane@example.test');
-        $this->cabane->setCalendarId('cabane-calendar@example.test');
-        $this->cabane->setAvailabilityRule('[]');
-        $this->em->persist($this->cabane);
-        $this->em->flush();
+        $this->cabane = $this->persistCabane($this->em);
     }
 
     protected function tearDown(): void
@@ -109,7 +104,7 @@ final class APMBSReservationTimesTest extends WebTestCase
 
     public function test_back_office_calendar_draws_a_reservation_at_its_own_times(): void
     {
-        $this->persistReservation('2027-05-22 08:00:00', '2027-05-22 18:00:00');
+        $this->persistReservation($this->em, $this->cabane, '2027-05-22 08:00:00', '2027-05-22 18:00:00');
         $this->replaceGoogleCalendar()->method('listReservations')->willReturn([]);
         $this->loginAsIntendant();
 
@@ -129,7 +124,7 @@ final class APMBSReservationTimesTest extends WebTestCase
 
     public function test_reservation_page_looks_for_conflicts_over_the_reservation_own_times(): void
     {
-        $reservation = $this->persistReservation('2027-05-22 08:00:00', '2027-05-22 18:00:00');
+        $reservation = $this->persistReservation($this->em, $this->cabane, '2027-05-22 08:00:00', '2027-05-22 18:00:00');
         $this->replaceGoogleCalendar()->expects($this->once())->method('listReservations')->with(
             $this->anything(),
             $this->equalTo(new \DateTimeImmutable('2027-05-22T08:00:00+02:00')),
@@ -146,7 +141,7 @@ final class APMBSReservationTimesTest extends WebTestCase
     public function test_reservation_page_opens_its_calendar_on_the_reservation_start(): void
     {
         // A Sunday, late: two hours off, the calendar would open on the following week
-        $reservation = $this->persistReservation('2027-05-23 23:00:00', '2027-05-24 10:00:00');
+        $reservation = $this->persistReservation($this->em, $this->cabane, '2027-05-23 23:00:00', '2027-05-24 10:00:00');
         $this->replaceGoogleCalendar()->method('listReservations')->willReturn([]);
         $this->loginAsIntendant();
 
@@ -157,26 +152,6 @@ final class APMBSReservationTimesTest extends WebTestCase
             new \DateTimeImmutable('2027-05-23T23:00:00+02:00'),
             new \DateTimeImmutable($crawler->filter('#calendar')->attr('data-calendar-initial-date-value')),
         );
-    }
-
-    private function persistReservation(string $start, string $end): APMBSReservation
-    {
-        $reservation = new APMBSReservation();
-        $reservation->setCabane($this->cabane);
-        $reservation->setStart(new \DateTime($start));
-        $reservation->setEnd(new \DateTime($end));
-        $reservation->setPrenom('Camille');
-        $reservation->setNom('Rochat');
-        $reservation->setEmail('camille@example.test');
-        $reservation->setPhone('021 000 00 00');
-        $reservation->setUnite('Troupe des tests');
-        $reservation->setRue('Chemin des Tests 1');
-        $reservation->setNpa('1000');
-        $reservation->setLocalite('Lausanne');
-        $this->em->persist($reservation);
-        $this->em->flush();
-
-        return $reservation;
     }
 
     /** Google Calendar is never called for real: the back office gets a double in its place. */
